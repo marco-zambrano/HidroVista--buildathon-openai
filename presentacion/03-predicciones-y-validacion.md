@@ -2,7 +2,7 @@
 
 ## Pronósticos por central
 
-HidroVista muestra pronósticos GEOGLOWS para Mazar, Paute-Molino, Sopladora, Minas San Francisco, Agoyán y Coca Codo Sinclair. La interfaz prioriza la serie `high_res` cuando está disponible y utiliza `flow_avg` como alternativa. Manduriacu se muestra sin pronóstico porque no existe un mapeo documentado en las fuentes de investigación; no se inventa un resultado.
+HidroVista muestra pronósticos GEOGLOWS para Mazar, Paute-Molino, Sopladora, Minas San Francisco, Agoyán y Coca Codo Sinclair. La interfaz prioriza la serie `high_res` cuando está disponible y utiliza `flow_avg` como alternativa.
 
 ## Modelo adicional para Coca Codo Sinclair
 

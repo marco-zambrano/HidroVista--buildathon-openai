@@ -15,6 +15,6 @@ No basta con ver un número de generación: un operador o usuario necesita saber
 
 ## Alcance actual
 
-El prototipo cubre Mazar, Paute-Molino, Sopladora, Minas San Francisco, Agoyán, Manduriacu y Coca Codo Sinclair. El acceso está protegido con Supabase Auth; todos los usuarios autenticados ven el mismo tablero operativo.
+El prototipo cubre Mazar, Paute-Molino, Sopladora, Minas San Francisco, Agoyán y Coca Codo Sinclair. El acceso está protegido con Supabase Auth; todos los usuarios autenticados ven el mismo tablero operativo.
 
 > Las predicciones se presentan como estimaciones. Nunca deben interpretarse como una instrucción de operación ni como telemetría observada.
