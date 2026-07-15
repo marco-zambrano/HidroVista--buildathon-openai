@@ -56,5 +56,36 @@ export async function loadPlantTelemetry(plant, period, date, signal) {
   return { units, flow, level }
 }
 
+const monthDate = (date, offset) => {
+  const value = new Date(`${date.slice(0, 7)}-01T12:00:00Z`)
+  value.setUTCMonth(value.getUTCMonth() - offset)
+  return value.toISOString().slice(0, 10)
+}
+
+const average = (series) => series.length ? series.reduce((sum, item) => sum + item.value, 0) / series.length : null
+
+// CELEC publica energía diaria por mes y, cuando existe, telemetría promediada por mes.
+// Se conserva la ausencia de caudal en vez de interpolarla.
+export async function loadPlantHistory(plant, endingDate, months = 6, signal) {
+  const requests = Array.from({ length: months }, async (_, index) => {
+    const date = monthDate(endingDate, index)
+    const fecha = asApiDate(date)
+    const [energyDaily, flowDaily] = await Promise.all([
+      getItems(`${plant.api}${periods.month.energy}`, { fecha }, signal),
+      getItems(`sardomcsr/${periods.month.points}`, { mrid: plant.flow, fecha }, signal),
+    ])
+    return {
+      at: date,
+      energy: sumSeries(energyDaily),
+      flow: average(flowDaily),
+    }
+  })
+  const monthsData = (await Promise.all(requests)).reverse()
+  return {
+    energy: monthsData.filter((item) => Number.isFinite(item.energy)).map((item) => ({ at: item.at, value: item.energy })),
+    flow: monthsData.filter((item) => Number.isFinite(item.flow)).map((item) => ({ at: item.at, value: item.flow })),
+  }
+}
+
 export function latestValue(series = []) { return series.length ? series[series.length - 1].value : null }
 export function sumSeries(series = []) { return series.reduce((total, item) => total + item.value, 0) }

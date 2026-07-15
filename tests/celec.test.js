@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { latestValue, loadOverview, loadPlantTelemetry, plants, sumSeries } from '../src/lib/celec.js'
-import { calculateCcsThreeHour, parseGeoglowsCsv } from '../src/lib/predictions.js'
+import { latestValue, loadOverview, loadPlantHistory, loadPlantTelemetry, plants, sumSeries } from '../src/lib/celec.js'
+import { calculateCcsThreeHour, parseGeoglowsCsv, parseGeoglowsScenarios } from '../src/lib/predictions.js'
 
 const originalFetch = globalThis.fetch
 
@@ -105,12 +105,41 @@ test('loadPlantTelemetry mensual no envía una ventana horaria', { concurrency: 
   }
 })
 
+test('loadPlantHistory compone seis meses de generación y caudal publicados', { concurrency: false }, async () => {
+  const requests = []
+  globalThis.fetch = async (url) => {
+    const request = new URL(url); requests.push(request)
+    return jsonResponse([{ loctimestamp: '2026-07-01T05:00:00Z', valueedit: request.pathname.includes('EnerMes') ? 10 : 4 }])
+  }
+  try {
+    const result = await loadPlantHistory(plants[0], '2026-07-15', 6)
+    assert.equal(requests.length, 12)
+    assert.equal(result.energy.length, 6)
+    assert.equal(result.flow.length, 6)
+    assert.equal(result.energy.at(-1).value, 10)
+    assert.equal(result.flow.at(-1).value, 4)
+    assert.ok(requests.some((request) => request.pathname.endsWith('/mazEnerMes')))
+    assert.ok(requests.some((request) => request.pathname.endsWith('/pointValuesMesAvg')))
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
 test('parseGeoglowsCsv prioriza alta resolución y trata los timestamps como UTC', () => {
   const points = parseGeoglowsCsv('datetime,flow_avg,high_res\n2026-07-15 12:00:00,20.5,21.75\n2026-07-15 13:00:00,22.5,')
   assert.deepEqual(points, [
     { at: '2026-07-15T12:00:00Z', value: 21.75 },
     { at: '2026-07-15T13:00:00Z', value: 22.5 },
   ])
+})
+
+test('parseGeoglowsScenarios conserva cuartiles y extremos publicados por GEOGLOWS', () => {
+  const scenarios = parseGeoglowsScenarios('datetime,flow_max,flow_75,flow_avg,flow_25,flow_min,high_res\n2026-07-15 12:00:00,30,25,20,15,10,21')
+  assert.equal(scenarios.p10[0].value, 10)
+  assert.equal(scenarios.p25[0].value, 15)
+  assert.equal(scenarios.p50[0].value, 21)
+  assert.equal(scenarios.p75[0].value, 25)
+  assert.equal(scenarios.p90[0].value, 30)
 })
 
 test('calculateCcsThreeHour aplica la ecuación publicada con los rezagos correctos', () => {
