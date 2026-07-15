@@ -4,6 +4,7 @@ import { latestValue, loadOverview, loadPlantHistory, loadPlantTelemetry, period
 import { loadCcsEquationForecast, loadGeoglowsForecast } from './lib/predictions'
 import { buildOperationalAdvice } from './lib/advisor'
 import { loadNationalDemand } from './lib/demand'
+import cenaceProvinceMap from './assets/cenace-demand-map.svg?raw'
 
 const initialForm = { email: '', password: '' }
 const formatNumber = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 })
@@ -230,6 +231,13 @@ const demandZones = [
   { id: 'glr', label: 'CNEL GUAYAS LOS RÍOS', value: 669, type: 'cnel', points: '86,198 120,172 143,205 130,241 105,220' },
   { id: 'rsu', label: 'E.E. REGIONAL SUR', value: 162, type: 'company', points: '105,220 130,241 121,289 82,307 61,272 61,242 94,246' },
   { id: 'oro', label: 'CNEL EL ORO', value: 331, type: 'cnel', points: '43,225 61,242 61,272 39,282 28,252' },
+  { id: 'bol', label: 'CNEL BOLÍVAR', value: 15, type: 'cnel' },
+  { id: 'cot', label: 'ELEPCO', value: 106, type: 'company' },
+  { id: 'rio', label: 'E.E. RIOBAMBA', value: 60, type: 'company' },
+  { id: 'sel', label: 'CNEL SANTA ELENA', value: 100, type: 'cnel' },
+  { id: 'mil', label: 'CNEL MILAGRO', value: 251, type: 'cnel' },
+  { id: 'csu', label: 'E.E. CENTRO SUR', value: 190, type: 'company' },
+  { id: 'azo', label: 'E.E. AZOGUES', value: 22, type: 'company' },
 ]
 
 function DemandPanel({ demand, status }) {
@@ -242,19 +250,12 @@ function DemandPanel({ demand, status }) {
 function DemandMetric({ label, value, tone }) { return <article className={`demand-metric ${tone}`}><span>{label}</span><strong>{formatNumber.format(value)} <small>MW</small></strong></article> }
 
 function CenaceProvinceMap({ onSelect }) {
-  const [svg, setSvg] = useState(null)
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch('/api/cenace-map', { signal: controller.signal }).then((response) => response.ok ? response.json() : Promise.reject()).then((result) => setSvg(result.svg)).catch(() => {})
-    return () => controller.abort()
-  }, [])
   const selectProvince = (event) => {
     const group = event.target.closest?.('g[id]')
     const id = group?.id?.toLowerCase()
     if (demandZones.some((zone) => zone.id === id)) onSelect(id)
   }
-  if (!svg) return <div className="map-loading"><span>Mapa provincial de CENACE</span><strong>Se cargará la geometría oficial al desplegar.</strong><small>El proxy evita las restricciones CORS del tablero.</small></div>
-  return <div className="cenace-map-host" onClick={selectProvince} dangerouslySetInnerHTML={{ __html: svg }} />
+  return <div className="cenace-map-host" onClick={selectProvince} dangerouslySetInnerHTML={{ __html: cenaceProvinceMap }} />
 }
 
 function DemandPanelReal({ demand, status }) {
