@@ -1,18 +1,25 @@
 const API_BASE = 'https://generacioncsr.celec.gob.ec:8443/ords/csr'
 
 export const plants = [
-  { id: 'maz', name: 'Mazar', river: 'Río Paute', color: '#46d7c4', energyPath: 'sardommaz/mazEnerDia', units: '30503', flow: '30538', level: '30031' },
-  { id: 'mol', name: 'Paute-Molino', river: 'Río Paute', color: '#7da7ff', energyPath: 'sardommol/molEnerDia', units: '44822', flow: '24811', level: '24019' },
-  { id: 'sop', name: 'Sopladora', river: 'Río Paute', color: '#a98cff', energyPath: 'sardomsop/sopEnerDia', units: '90503', flow: '90537', level: '90919' },
-  { id: 'msf', name: 'Minas San Francisco', river: 'Río Jubones', color: '#f8b85a', energyPath: 'sardommsf/msfEnerDia', units: '650503', flow: '650538', level: '650919' },
-  { id: 'ago', name: 'Agoyán', river: 'Río Pastaza', color: '#f2778a', energyPath: 'sardomago/agoEnerDia', units: '140503', flow: '140537', level: '140031' },
-  { id: 'man', name: 'Manduriacu', river: 'Río Guayllabamba', color: '#86cf6d', energyPath: 'sardomman/manEnerDia', units: '110503', flow: '110537', level: '110031' },
-  { id: 'ccs', name: 'Coca Codo Sinclair', river: 'Río Coca', color: '#45b3e7', energyPath: 'sardomccs/ccsEnerDia', units: '100503', flow: '100037', level: '100540' },
+  { id: 'maz', name: 'Mazar', river: 'Río Paute', color: '#46d7c4', api: 'sardommaz/maz', units: '30503', flow: '30538', level: '30031' },
+  { id: 'mol', name: 'Paute-Molino', river: 'Río Paute', color: '#7da7ff', api: 'sardommol/mol', units: '44822', flow: '24811', level: '24019' },
+  { id: 'sop', name: 'Sopladora', river: 'Río Paute', color: '#a98cff', api: 'sardomsop/sop', units: '90503', flow: '90537', level: '90919' },
+  { id: 'msf', name: 'Minas San Francisco', river: 'Río Jubones', color: '#f8b85a', api: 'sardommsf/msf', units: '650503', flow: '650538', level: '650919' },
+  { id: 'ago', name: 'Agoyán', river: 'Río Pastaza', color: '#f2778a', api: 'sardomago/ago', units: '140503', flow: '140537', level: '140031' },
+  { id: 'man', name: 'Manduriacu', river: 'Río Guayllabamba', color: '#86cf6d', api: 'sardomman/man', units: '110503', flow: '110537', level: '110031' },
+  { id: 'ccs', name: 'Coca Codo Sinclair', river: 'Río Coca', color: '#45b3e7', api: 'sardomccs/ccs', units: '100503', flow: '100037', level: '100540' },
 ]
+
+export const periods = {
+  day: { label: 'Día', energy: 'EnerDia', points: 'pointValues', unit: 'MWh', telemetry: 'horaria' },
+  month: { label: 'Mes', energy: 'EnerMes', points: 'pointValuesMesAvg', unit: 'MWh', telemetry: 'promedio mensual' },
+  year: { label: 'Año', energy: 'EnerAnio', points: 'pointValuesAnioAvg', unit: 'MWh', telemetry: 'promedio anual' },
+  history: { label: 'Histórico', energy: 'EnerAnios', points: 'pointValuesAniosAvg', unit: 'MWh', telemetry: 'promedio multianual' },
+}
 
 const asApiDate = (date) => {
   const [year, month, day] = date.split('-')
-  return `${day}/${month}/${year} 00:00:00`
+  return `${day || '01'}/${month}/${year} 00:00:00`
 }
 
 function utcWindow(date) {
@@ -27,36 +34,27 @@ async function getItems(path, params, signal) {
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error(`CELEC respondió ${response.status}`)
   const data = await response.json()
-  return (data.items || []).filter(({ valueedit }) => valueedit !== null).map(({ loctimestamp, valueedit }) => ({
-    at: loctimestamp,
-    value: Number(valueedit),
-  }))
+  return (data.items || []).filter(({ valueedit }) => valueedit !== null).map(({ loctimestamp, valueedit }) => ({ at: loctimestamp, value: Number(valueedit) }))
 }
 
-export async function loadPlantReadings(plant, date, signal) {
+export async function loadOverview(period, date, signal) {
+  const config = periods[period]
   const apiDate = asApiDate(date)
-  const { start, end } = utcWindow(date)
-  const points = (mrid) => getItems('sardomcsr/pointValues', { mrid, fechaInicio: start, fechaFin: end, fecha: apiDate }, signal)
-  const [energy, units, flow, level] = await Promise.all([
-    getItems(plant.energyPath, { fecha: apiDate }, signal),
-    points(plant.units),
-    points(plant.flow),
-    points(plant.level),
-  ])
-  return { ...plant, energy, units, flow, level }
-}
-
-export async function loadDashboard(date, signal) {
-  const responses = await Promise.allSettled(plants.map((plant) => loadPlantReadings(plant, date, signal)))
-  const readings = responses.flatMap((response) => response.status === 'fulfilled' ? [response.value] : [])
-  const failures = responses.filter((response) => response.status === 'rejected' && response.reason?.name !== 'AbortError').length
+  const responses = await Promise.allSettled(plants.map(async (plant) => ({ ...plant, energy: await getItems(`${plant.api}${config.energy}`, { fecha: apiDate }, signal) })))
+  const readings = responses.flatMap((result) => result.status === 'fulfilled' ? [result.value] : [])
+  const failures = responses.filter((result) => result.status === 'rejected' && result.reason?.name !== 'AbortError').length
   return { readings, failures }
 }
 
-export function latestValue(series) {
-  return series.length ? series[series.length - 1].value : null
+export async function loadPlantTelemetry(plant, period, date, signal) {
+  const config = periods[period]
+  const apiDate = asApiDate(date)
+  const { start, end } = utcWindow(date)
+  const params = period === 'day' ? { fechaInicio: start, fechaFin: end, fecha: apiDate } : { fecha: apiDate }
+  const point = (mrid) => getItems(`sardomcsr/${config.points}`, { mrid, ...params }, signal)
+  const [units, flow, level] = await Promise.all([point(plant.units), point(plant.flow), point(plant.level)])
+  return { units, flow, level }
 }
 
-export function sumSeries(series) {
-  return series.reduce((total, item) => total + item.value, 0)
-}
+export function latestValue(series = []) { return series.length ? series[series.length - 1].value : null }
+export function sumSeries(series = []) { return series.reduce((total, item) => total + item.value, 0) }

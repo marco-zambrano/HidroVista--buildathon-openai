@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { latestValue, loadDashboard, sumSeries } from './lib/celec'
+import { latestValue, loadOverview, loadPlantTelemetry, periods, sumSeries } from './lib/celec'
 
 const initialForm = { email: '', password: '' }
 const formatNumber = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 })
+const energyForPeriod = (series, period) => period === 'history' ? (latestValue(series) || 0) : sumSeries(series)
 
 function ecuadorDate() {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts()
@@ -54,30 +55,40 @@ export default function App() {
 
 function HydroDashboard({ session, onSignOut, signingOut }) {
   const [date, setDate] = useState(ecuadorDate)
+  const [period, setPeriod] = useState('day')
   const [data, setData] = useState({ readings: [], failures: 0 })
   const [status, setStatus] = useState('loading')
   const [selectedId, setSelectedId] = useState(null)
   const [metric, setMetric] = useState('energy')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [telemetry, setTelemetry] = useState({})
+  const [telemetryStatus, setTelemetryStatus] = useState('idle')
+  const queryDate = period === 'month' ? `${date.slice(0, 7)}-01` : period === 'year' ? `${date.slice(0, 4)}-01-01` : date
 
   useEffect(() => {
     const controller = new AbortController(); setStatus('loading')
-    loadDashboard(date, controller.signal).then((result) => { setData(result); setSelectedId((current) => current || result.readings[0]?.id || null); setStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setStatus('error') })
+    loadOverview(period, queryDate, controller.signal).then((result) => { setData(result); setSelectedId((current) => current || result.readings[0]?.id || null); setStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()
-  }, [date, refreshKey])
+  }, [period, queryDate, refreshKey])
 
   const selected = data.readings.find((plant) => plant.id === selectedId) || data.readings[0]
-  const totalEnergy = useMemo(() => data.readings.reduce((sum, plant) => sum + sumSeries(plant.energy), 0), [data])
-  const activeUnits = useMemo(() => data.readings.reduce((sum, plant) => sum + (latestValue(plant.units) || 0), 0), [data])
+  useEffect(() => {
+    if (!selected) return undefined
+    const controller = new AbortController(); setTelemetry({}); setTelemetryStatus('loading')
+    loadPlantTelemetry(selected, period, queryDate, controller.signal).then((result) => { setTelemetry(result); setTelemetryStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setTelemetryStatus('error') })
+    return () => controller.abort()
+  }, [selected?.id, period, queryDate, refreshKey])
+  const totalEnergy = useMemo(() => data.readings.reduce((sum, plant) => sum + energyForPeriod(plant.energy, period), 0), [data, period])
+  const displayPlant = selected ? { ...selected, ...telemetry } : null
 
   return <main className="dashboard">
     <header className="topbar"><div className="brand"><span className="brand-mark">≈</span><div><span className="eyebrow">Ecuador · información operativa</span><strong>HidroVista</strong></div></div><div className="account"><span>{session.user.email}</span><button className="text-button" onClick={onSignOut} disabled={signingOut}>{signingOut ? 'Saliendo…' : 'Cerrar sesión'}</button></div></header>
-    <section className="hero"><div><p className="eyebrow">Red hidroeléctrica CELEC</p><h1>El pulso del agua,<br /><em>en tiempo real.</em></h1><p>Producción, turbinas, caudal y nivel de las centrales disponibles para tu consulta.</p></div><div className="date-control"><label htmlFor="report-date">Fecha de operación</label><input id="report-date" type="date" value={date} max={ecuadorDate()} onChange={(event) => setDate(event.target.value)} /><span>Horario mostrado: Ecuador continental</span></div></section>
-    <section className="source-line"><span className={`status-dot ${status}`} />{status === 'loading' ? 'Consultando los endpoints públicos de CELEC…' : status === 'error' ? 'No fue posible consultar CELEC. Intenta actualizar.' : `Datos de CELEC · ${data.readings.length} de 7 centrales con lectura`}{data.failures > 0 && ` · ${data.failures} sin respuesta`}<button className="refresh" onClick={() => setRefreshKey((value) => value + 1)}>Actualizar</button></section>
-    <section className="summary-grid"><Summary label="Energía generada" value={totalEnergy} unit="MWh" note="Suma de lecturas horarias" /><Summary label="Unidades en línea" value={activeUnits} unit="turbinas" note="Última lectura disponible" /><Summary label="Centrales visibles" value={data.readings.length} unit="de 7" note="Operación CELEC" /></section>
+    <section className="hero"><div><p className="eyebrow">Red hidroeléctrica CELEC</p><h1>El pulso del agua,<br /><em>en cada período.</em></h1><p>Consulta lecturas horarias, promedios mensuales, anuales e históricos sin pedir más datos de los necesarios.</p></div><div className="date-control"><label htmlFor="report-date">Período de consulta</label><div className="period-tabs">{Object.entries(periods).map(([key, item]) => <button key={key} className={period === key ? 'active' : ''} onClick={() => setPeriod(key)}>{item.label}</button>)}</div>{period !== 'history' && <input id="report-date" type={period === 'month' ? 'month' : period === 'year' ? 'number' : 'date'} min={period === 'year' ? '1983' : undefined} max={period === 'year' ? ecuadorDate().slice(0, 4) : period === 'month' ? ecuadorDate().slice(0, 7) : ecuadorDate()} value={period === 'month' ? date.slice(0, 7) : period === 'year' ? date.slice(0, 4) : date} onChange={(event) => setDate(period === 'month' ? `${event.target.value}-01` : period === 'year' ? `${event.target.value}-01-01` : event.target.value)} />}{period === 'history' && <span>Serie anual disponible desde 1983 según central</span>}<span>{periods[period].telemetry} · horario Ecuador continental</span></div></section>
+    <section className="source-line"><span className={`status-dot ${status}`} />{status === 'loading' ? 'Consultando el resumen de generación de CELEC…' : status === 'error' ? 'No fue posible consultar CELEC. Intenta actualizar.' : `Resumen CELEC · ${data.readings.length} de 7 centrales con lectura`}{data.failures > 0 && ` · ${data.failures} sin respuesta`}<button className="refresh" onClick={() => setRefreshKey((value) => value + 1)}>Actualizar</button></section>
+    <section className="summary-grid"><Summary label="Energía del período" value={totalEnergy} unit={periods[period].unit} note={`Agregado de ${periods[period].label.toLowerCase()}`} /><Summary label="Telemetría detallada" value={selected ? 1 : 0} unit="central" note={telemetryStatus === 'loading' ? 'Consultando central seleccionada' : selected?.name || 'Sin selección'} /><Summary label="Centrales visibles" value={data.readings.length} unit="de 7" note="Operación CELEC" /></section>
     {status === 'error' ? <section className="empty-state"><h2>No pudimos cargar los datos</h2><p>Verifica tu conexión e inténtalo de nuevo. La fuente se consulta directamente desde tu navegador.</p></section> : <section className="content-grid">
-      <div className="plant-panel"><div className="section-heading"><div><p className="eyebrow">Centrales</p><h2>Estado de generación</h2></div><span>Selecciona una central</span></div><div className="plant-list">{data.readings.map((plant) => <button key={plant.id} className={`plant-row ${selected?.id === plant.id ? 'selected' : ''}`} onClick={() => setSelectedId(plant.id)}><span className="plant-color" style={{ background: plant.color }} /><span className="plant-name"><strong>{plant.name}</strong><small>{plant.river}</small></span><span className="plant-energy">{formatNumber.format(sumSeries(plant.energy))}<small>MWh</small></span><span className="chevron">›</span></button>)}</div></div>
-      <div className="detail-panel">{selected ? <PlantDetail plant={selected} metric={metric} onMetric={setMetric} date={date} /> : <div className="chart-loading">{status === 'loading' ? 'Cargando lecturas…' : 'No hay datos para la fecha seleccionada.'}</div>}</div>
+      <div className="plant-panel"><div className="section-heading"><div><p className="eyebrow">Centrales</p><h2>Estado de generación</h2></div><span>Selecciona una central</span></div><div className="plant-list">{data.readings.map((plant) => <button key={plant.id} className={`plant-row ${selected?.id === plant.id ? 'selected' : ''}`} onClick={() => setSelectedId(plant.id)}><span className="plant-color" style={{ background: plant.color }} /><span className="plant-name"><strong>{plant.name}</strong><small>{plant.river}</small></span><span className="plant-energy">{formatNumber.format(energyForPeriod(plant.energy, period))}<small>MWh</small></span><span className="chevron">›</span></button>)}</div></div>
+      <div className="detail-panel">{displayPlant ? <PlantDetail plant={displayPlant} metric={metric} onMetric={setMetric} date={queryDate} period={period} loading={telemetryStatus === 'loading'} /> : <div className="chart-loading">{status === 'loading' ? 'Cargando lecturas…' : 'No hay datos para la fecha seleccionada.'}</div>}</div>
     </section>}
     <footer>Fuente primaria: CELEC · Valores obtenidos desde endpoints públicos JSON. CENACE publica un tablero HTML de contexto nacional, no una API consultable por central.</footer>
   </main>
@@ -85,10 +96,10 @@ function HydroDashboard({ session, onSignOut, signingOut }) {
 
 function Summary({ label, value, unit, note }) { return <article className="summary-card"><span>{label}</span><strong>{formatNumber.format(value)} <small>{unit}</small></strong><p>{note}</p></article> }
 
-function PlantDetail({ plant, metric, onMetric, date }) {
-  const metrics = { energy: { label: 'Producción horaria', unit: 'MWh', series: plant.energy }, flow: { label: 'Caudal', unit: 'm³/s', series: plant.flow }, level: { label: 'Cota del embalse', unit: 'm s. n. m.', series: plant.level } }
+function PlantDetail({ plant, metric, onMetric, date, period, loading }) {
+  const metrics = { energy: { label: `Producción ${periods[period].telemetry}`, unit: periods[period].unit, series: plant.energy || [] }, flow: { label: 'Caudal', unit: 'm³/s', series: plant.flow || [] }, level: { label: 'Cota del embalse', unit: 'm s. n. m.', series: plant.level || [] } }
   const current = metrics[metric]
-  return <><div className="detail-head"><div><p className="eyebrow">{plant.river}</p><h2>{plant.name}</h2><span>{new Intl.DateTimeFormat('es-EC', { dateStyle: 'full', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))}</span></div><span className="plant-orb" style={{ background: plant.color }} /></div><div className="reading-grid"><Reading label="Generación diaria" value={sumSeries(plant.energy)} unit="MWh" /><Reading label="Unidades activas" value={latestValue(plant.units)} unit="turbinas" /><Reading label="Caudal actual" value={latestValue(plant.flow)} unit="m³/s" /><Reading label="Cota actual" value={latestValue(plant.level)} unit="m s. n. m." /></div><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">Serie diaria</p><h3>{current.label}</h3></div><div className="metric-tabs">{Object.entries(metrics).map(([key, item]) => <button key={key} className={metric === key ? 'active' : ''} onClick={() => onMetric(key)}>{item.label.split(' ')[0]}</button>)}</div></div><LineChart series={current.series} color={plant.color} unit={current.unit} /></div></>
+  return <><div className="detail-head"><div><p className="eyebrow">{plant.river}</p><h2>{plant.name}</h2><span>{period === 'history' ? 'Último año de la serie histórica' : new Intl.DateTimeFormat('es-EC', { dateStyle: 'full', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))}</span></div><span className="plant-orb" style={{ background: plant.color }} /></div><div className="reading-grid"><Reading label="Energía del período" value={energyForPeriod(plant.energy, period)} unit={periods[period].unit} /><Reading label="Unidades activas" value={latestValue(plant.units)} unit="turbinas" /><Reading label="Caudal" value={latestValue(plant.flow)} unit="m³/s" /><Reading label="Cota" value={latestValue(plant.level)} unit="m s. n. m." /></div><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">{loading ? 'Actualizando telemetría' : `Serie ${periods[period].telemetry}`}</p><h3>{current.label}</h3></div><div className="metric-tabs">{Object.entries(metrics).map(([key, item]) => <button key={key} className={metric === key ? 'active' : ''} onClick={() => onMetric(key)}>{item.label.split(' ')[0]}</button>)}</div></div><LineChart series={current.series} color={plant.color} unit={current.unit} /></div></>
 }
 
 function Reading({ label, value, unit }) { return <div className="reading"><span>{label}</span><strong>{value === null || value === undefined ? '—' : formatNumber.format(value)}</strong><small>{unit}</small></div> }
