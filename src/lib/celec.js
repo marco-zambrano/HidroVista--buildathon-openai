@@ -1,3 +1,5 @@
+import { loadCocaCodoLive } from './cenace-production.js'
+
 const API_BASE = 'https://generacioncsr.celec.gob.ec:8443/ords/csr'
 
 export const plants = [
@@ -39,7 +41,13 @@ async function getItems(path, params, signal) {
 export async function loadOverview(period, date, signal) {
   const config = periods[period]
   const apiDate = asApiDate(date)
-  const responses = await Promise.allSettled(plants.map(async (plant) => ({ ...plant, energy: await getItems(`${plant.api}${config.energy}`, { fecha: apiDate }, signal) })))
+  const responses = await Promise.allSettled(plants.map(async (plant) => {
+    if (plant.id === 'ccs' && period === 'day') {
+      const ccs = await loadCocaCodoLive(signal)
+      return { ...plant, energy: ccs.energy, generationSource: ccs.source, generationLive: ccs.live }
+    }
+    return { ...plant, energy: await getItems(`${plant.api}${config.energy}`, { fecha: apiDate }, signal), generationSource: 'CELEC · telemetría publicada', generationLive: true }
+  }))
   const readings = responses.flatMap((result) => result.status === 'fulfilled' ? [result.value] : [])
   const failures = responses.filter((result) => result.status === 'rejected' && result.reason?.name !== 'AbortError').length
   return { readings, failures }
