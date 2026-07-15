@@ -17,6 +17,15 @@ test('latestValue y sumSeries manejan series vacías y valores publicados', () =
   assert.equal(sumSeries(series), 30.5)
 })
 
+test('cada central disponible tiene fotografía real y fuente de atribución', () => {
+  assert.equal(plants.length, 7)
+  plants.forEach((plant) => {
+    assert.match(plant.photo, /^https:\/\//)
+    assert.match(plant.photoSource, /^https:\/\//)
+    assert.ok(plant.photoCredit)
+  })
+})
+
 test('loadOverview consulta las siete centrales y descarta lecturas nulas', { concurrency: false }, async () => {
   const requests = []
   globalThis.fetch = async (url) => {

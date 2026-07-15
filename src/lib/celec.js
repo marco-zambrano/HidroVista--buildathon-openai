@@ -1,13 +1,13 @@
 const API_BASE = 'https://generacioncsr.celec.gob.ec:8443/ords/csr'
 
 export const plants = [
-  { id: 'maz', name: 'Mazar', river: 'Río Paute', color: '#46d7c4', api: 'sardommaz/maz', units: '30503', flow: '30538', level: '30031' },
-  { id: 'mol', name: 'Paute-Molino', river: 'Río Paute', color: '#7da7ff', api: 'sardommol/mol', units: '44822', flow: '24811', level: '24019' },
-  { id: 'sop', name: 'Sopladora', river: 'Río Paute', color: '#a98cff', api: 'sardomsop/sop', units: '90503', flow: '90537', level: '90919' },
-  { id: 'msf', name: 'Minas San Francisco', river: 'Río Jubones', color: '#f8b85a', api: 'sardommsf/msf', units: '650503', flow: '650538', level: '650919' },
-  { id: 'ago', name: 'Agoyán', river: 'Río Pastaza', color: '#f2778a', api: 'sardomago/ago', units: '140503', flow: '140537', level: '140031' },
-  { id: 'man', name: 'Manduriacu', river: 'Río Guayllabamba', color: '#86cf6d', api: 'sardomman/man', units: '110503', flow: '110537', level: '110031' },
-  { id: 'ccs', name: 'Coca Codo Sinclair', river: 'Río Coca', color: '#45b3e7', api: 'sardomccs/ccs', units: '100503', flow: '100037', level: '100540' },
+  { id: 'maz', name: 'Mazar', river: 'Río Paute', color: '#46d7c4', api: 'sardommaz/maz', units: '30503', flow: '30538', level: '30031', photo: 'https://www.elamazonico.com/portal/wp-content/uploads/2026/07/6a3b00bf8bc90.r_d.939-959-4063.jpeg', photoSource: 'https://www.elamazonico.com/portal/embalse-de-mazar-alcanzo-su-cota-maxima-2-153-metros/', photoCredit: 'El Amazónico' },
+  { id: 'mol', name: 'Paute-Molino', river: 'Río Paute', color: '#7da7ff', api: 'sardommol/mol', units: '44822', flow: '24811', level: '24019', photo: 'https://www.celec.gob.ec/wp-content/uploads/2026/04/WhatsApp-Image-2026-04-22-at-09.13.53-1024x566.jpeg', photoSource: 'https://www.celec.gob.ec/noticias/la-unidad-4-de-la-central-hidroelectrica-molino-volvio-a-operacion-comercial-al-completar-un-mantenimiento-mayor-tras-20-anos-de-operacion-continua/', photoCredit: 'CELEC EP' },
+  { id: 'sop', name: 'Sopladora', river: 'Río Paute', color: '#a98cff', api: 'sardomsop/sop', units: '90503', flow: '90537', level: '90919', photo: 'https://www.celec.gob.ec/cocacodo/wp-content/uploads/2026/07/2.jpg', photoSource: 'https://www.celec.gob.ec/cocacodo/noticias/el-gobierno-nacional-a-traves-de-la-celec-ep-restablecio-la-operacion-de-la-central-sopladora-al-100-de-su-capacidad/', photoCredit: 'CELEC EP' },
+  { id: 'msf', name: 'Minas San Francisco', river: 'Río Jubones', color: '#f8b85a', api: 'sardommsf/msf', units: '650503', flow: '650538', level: '650919', photo: 'https://www.celec.gob.ec/celecsur/wp-content/uploads/2023/01/presa-vista-aguas-abajo-celec-enerjubones.jpeg', photoSource: 'https://www.celec.gob.ec/celecsur/informacion-tecnica/central-hidroelectrica-minas-san-francisco/', photoCredit: 'CELEC EP' },
+  { id: 'ago', name: 'Agoyán', river: 'Río Pastaza', color: '#f2778a', api: 'sardomago/ago', units: '140503', flow: '140537', level: '140031', photo: 'https://www.celec.gob.ec/hidroagoyan/wp-content/uploads/2023/09/36-anos-Agoyan.jpg', photoSource: 'https://www.celec.gob.ec/hidroagoyan/noticias-noticias/la-central-hidroelectrica-agoyan-cumple-36-anos-de-suministro-energetico/', photoCredit: 'CELEC EP' },
+  { id: 'man', name: 'Manduriacu', river: 'Río Guayllabamba', color: '#86cf6d', api: 'sardomman/man', units: '110503', flow: '110537', level: '110031', photo: 'https://www.celec.gob.ec/hidroagoyan/wp-content/uploads/2026/01/image-3-1024x682.png', photoSource: 'https://www.celec.gob.ec/hidroagoyan/uncategorized/el-gobierno-de-el-nuevo-ecuador-recupera-los-65-mw-de-la-central-hidroelectrica-manduriacu/', photoCredit: 'CELEC EP' },
+  { id: 'ccs', name: 'Coca Codo Sinclair', river: 'Río Coca', color: '#45b3e7', api: 'sardomccs/ccs', units: '100503', flow: '100037', level: '100540', photo: 'https://upload.wikimedia.org/wikipedia/commons/e/e2/COCACODO_SINCLAIR_006.jpg', photoSource: 'https://commons.wikimedia.org/wiki/File:COCACODO_SINCLAIR_006.jpg', photoCredit: 'Wikimedia Commons' },
 ]
 
 export const periods = {
