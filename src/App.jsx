@@ -202,7 +202,7 @@ function PlantDetail({ plant, date, loading }) {
   const activeUnits = Math.max(0, Math.min(plant.turbineCount || 0, Math.round(latestValue(units) || 0)))
   const productionRatio = plant.capacityMw && Number.isFinite(lastEnergy) ? Math.round(Math.max(0, Math.min(1, lastEnergy / plant.capacityMw)) * 100) : null
   const dateLabel = new Intl.DateTimeFormat('es-EC', { dateStyle: 'full', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))
-  return <><div className="detail-head live-detail-head"><div><p className="eyebrow">{plant.river}</p><h2>{plant.name}</h2><span>{loading ? 'Actualizando telemetría…' : `Lecturas horarias · ${dateLabel}`}</span></div><BatteryMeter ratio={productionRatio} value={lastEnergy} capacity={plant.capacityMw} /></div><TurbineBank plant={plant} activeUnits={activeUnits} /><section className="live-telemetry-grid" aria-label="Producción, caudal y cota en paralelo"><LiveMetricCard kind="energy" label="Producción" value={lastEnergy} unit="MWh" series={energy} color="#ffca66" note="Última lectura horaria" /><LiveMetricCard kind="flow" label="Caudal" value={latestValue(flow)} unit="m³/s" series={flow} color="#54d9e7" note="Agua turbinada" /><LiveMetricCard kind="level" label="Cota" value={latestValue(level)} unit="m s. n. m." series={level} color="#bb94ff" note="Nivel publicado" /></section></>
+  return <><div className="detail-head live-detail-head"><div><p className="eyebrow">{plant.river}</p><h2>{plant.name}</h2><span>{loading ? 'Actualizando telemetría…' : `Lecturas horarias · ${dateLabel}`}</span></div><BatteryMeter ratio={productionRatio} value={lastEnergy} capacity={plant.capacityMw} /></div><TurbineBank plant={plant} activeUnits={activeUnits} /><LiveOperationsChart energy={energy} flow={flow} units={units} level={latestValue(level)} /></>
 }
 
 function BatteryMeter({ ratio, value, capacity }) {
@@ -215,17 +215,23 @@ function TurbineBank({ plant, activeUnits }) {
   return <section className="turbine-bank"><div><p className="eyebrow">Casa de máquinas</p><strong>{activeUnits} de {plant.turbineCount} turbinas activas</strong><span>{plant.turbineType} · las unidades activas giran con la lectura publicada</span></div><div className={`turbine-icons turbines-${plant.turbineCount}`}>{Array.from({ length: plant.turbineCount || 0 }, (_, index) => <img key={index} className={index < activeUnits ? 'spinning' : ''} src={image} alt="" aria-hidden="true" />)}</div></section>
 }
 
-function LiveMetricCard({ kind, label, value, unit, series, color, note }) {
-  return <article className={`live-metric-card ${kind}`}><header><div><span>{label}</span><strong>{value === null || value === undefined ? '—' : formatNumber.format(value)} <small>{unit}</small></strong></div><i aria-hidden="true" /></header><CompactLineChart series={series} color={color} unit={unit} /><p>{note}</p></article>
-}
-
-function CompactLineChart({ series, color, unit }) {
-  if (!Array.isArray(series) || !series.length) return <div className="compact-empty">Sin muestras</div>
-  const values = series.map((item) => item.value); const low = Math.min(...values); const high = Math.max(...values); const range = high - low || 1
-  const points = series.map((item, index) => `${(index / Math.max(series.length - 1, 1)) * 100},${88 - ((item.value - low) / range) * 68}`).join(' ')
-  const first = series[0]; const last = series.at(-1)
-  const label = (item) => new Date(item.at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' })
-  return <div className="compact-chart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Serie horaria de ${unit}`}><path d={`M0,88 ${points} L100,100 L0,100 Z`} fill={color} opacity=".12" /><polyline points={points} fill="none" stroke={color} strokeWidth="2.3" vectorEffect="non-scaling-stroke" /></svg><div><span>{label(first)}</span><span>{label(last)}</span></div></div>
+function LiveOperationsChart({ energy, flow, units, level }) {
+  const normalize = (series) => {
+    if (!series.length) return ''
+    const values = series.map((item) => item.value); const low = Math.min(...values); const range = Math.max(Math.max(...values) - low, 1)
+    return series.map((item, index) => `${(index / Math.max(series.length - 1, 1)) * 100},${88 - ((item.value - low) / range) * 68}`).join(' ')
+  }
+  const stepped = (series) => {
+    if (!series.length) return ''
+    const values = series.map((item) => item.value); const low = Math.min(...values); const range = Math.max(Math.max(...values) - low, 1)
+    const point = (item, index) => ({ x: (index / Math.max(series.length - 1, 1)) * 100, y: 88 - ((item.value - low) / range) * 68 })
+    return series.reduce((points, item, index) => { const current = point(item, index); if (!index) return [`${current.x},${current.y}`]; const previous = point(series[index - 1], index - 1); return [...points, `${current.x},${previous.y}`, `${current.x},${current.y}`] }, []).join(' ')
+  }
+  const timeline = energy.length ? energy : flow.length ? flow : units
+  const formatTime = (item) => new Date(item.at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' })
+  const metric = (series) => latestValue(series) === null ? '—' : formatNumber.format(latestValue(series))
+  if (!timeline.length) return <section className="live-operations-chart chart-loading">Sin muestras publicadas para las series operativas.</section>
+  return <section className="live-operations-chart" aria-label="Gráfica combinada de producción, turbinas y caudal"><div className="operations-heading"><div><p className="eyebrow">Operación en vivo</p><h3>Generación, turbinas y caudal</h3></div><div className="operations-cota"><span>Cota</span><strong>{level === null ? '—' : formatNumber.format(level)} <small>m s. n. m.</small></strong></div></div><div className="operations-values"><span className="energy"><b>{metric(energy)} MWh</b> generación</span><span className="turbines"><b>{metric(units)}</b> turbinas activas</span><span className="flow"><b>{metric(flow)} m³/s</b> caudal</span></div><div className="operations-legend"><span className="energy"><i />Generación</span><span className="turbines"><i />Turbinas</span><span className="flow"><i />Caudal</span><small>Cada línea usa su propio rango horario; no mezcla unidades.</small></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Tendencias horarias normalizadas de generación, turbinas activas y caudal"><line className="ops-grid" x1="0" y1="20" x2="100" y2="20" /><line className="ops-grid" x1="0" y1="54" x2="100" y2="54" /><line className="ops-grid" x1="0" y1="88" x2="100" y2="88" />{energy.length > 1 && <polyline className="operations-line energy" points={normalize(energy)} />}{units.length > 1 && <polyline className="operations-line turbines" points={stepped(units)} />}{flow.length > 1 && <polyline className="operations-line flow" points={normalize(flow)} />}</svg><div className="operations-axis"><span>{formatTime(timeline[0])}</span><span>{formatTime(timeline.at(-1))}</span></div></section>
 }
 
 function Reading({ label, value, unit }) { return <div className="reading"><span>{label}</span><strong>{value === null || value === undefined ? '—' : formatNumber.format(value)}</strong><small>{unit}</small></div> }

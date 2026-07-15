@@ -124,3 +124,28 @@ label { display: block; margin: 16px 0 7px; font-size: .9rem; font-weight: 600; 
 @media (max-width: 840px) { .live-telemetry-grid { grid-template-columns: 1fr; }.turbine-bank { align-items: start; flex-direction: column; }.turbine-icons { justify-content: start; max-width: none; }.battery-meter { max-width: none; } }
 @media (max-width: 560px) { .live-detail-head { flex-direction: column; }.turbine-icons { grid-template-columns: repeat(5, 25px); }.live-metric-card header strong { font-size: 1.02rem; } }
 @media (prefers-reduced-motion: reduce) { .turbine-icons img.spinning { animation: none; } }
+
+/* Gráfica única de operación: contraste alto sobre carbón, sin azul de fondo. */
+.dashboard.design-editorial { background: radial-gradient(ellipse 70% 48% at 94% -8%, rgba(102,72,43,.56), transparent 68%), radial-gradient(ellipse 52% 42% at 0 31%, rgba(48,74,48,.3), transparent 74%), #191715; }
+.design-editorial .detail-panel { border-color: rgba(173,198,159,.21); background: linear-gradient(145deg, #24201c, #171513); }
+.design-editorial .plant-panel { border-color: rgba(173,198,159,.18); background: #1d1a17; }
+.design-editorial .turbine-bank { border-color: rgba(166,190,158,.18); background: linear-gradient(100deg, #2a261f, #1b1916); }
+.live-operations-chart { margin-top: 17px; padding: 18px; border: 1px solid rgba(213,226,202,.17); border-radius: 14px; background: #12110f; }
+.operations-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.operations-heading .eyebrow { margin: 0 0 3px; font-size: .59rem; }
+.operations-heading h3 { margin: 0; color: #f4f2e9; font-size: 1.08rem; }
+.operations-cota { min-width: 128px; padding-left: 13px; border-left: 1px solid rgba(219,225,207,.19); }
+.operations-cota span, .operations-cota strong small { display: block; color: #aaa79a; font-size: .58rem; }
+.operations-cota strong { display: block; margin-top: 3px; color: #e5e1d4; font: .88rem 'DM Mono', monospace; letter-spacing: -.05em; }
+.operations-cota strong small { display: inline; font: .54rem 'DM Sans', sans-serif; letter-spacing: 0; }
+.operations-values { display: flex; flex-wrap: wrap; gap: 7px 17px; margin: 14px 0 10px; }
+.operations-values span { color: #b9b6aa; font-size: .61rem; }
+.operations-values b { margin-right: 4px; font-family: 'DM Mono', monospace; font-size: .73rem; }
+.operations-values .energy b { color: #70eb87; }.operations-values .turbines b { color: #ff6c6c; }.operations-values .flow b { color: #70b9ff; }
+.operations-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 14px; padding: 8px 0; border-top: 1px solid rgba(230,230,219,.1); color: #c7c5b9; font-size: .61rem; }
+.operations-legend span { display: inline-flex; align-items: center; gap: 5px; }.operations-legend i { width: 15px; height: 3px; background: currentColor; }.operations-legend .energy { color: #70eb87; }.operations-legend .turbines { color: #ff6c6c; }.operations-legend .turbines i { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 6px); }.operations-legend .flow { color: #70b9ff; }.operations-legend small { margin-left: auto; color: #89877d; font-size: .57rem; }
+.live-operations-chart svg { display: block; width: 100%; height: 250px; overflow: visible; margin-top: 7px; background: linear-gradient(180deg, rgba(255,255,255,.025), transparent); }
+.live-operations-chart .ops-grid { stroke: rgba(239,239,228,.2); stroke-width: .45; vector-effect: non-scaling-stroke; }
+.operations-line { fill: none; stroke-width: 2.45; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px currentColor); }.operations-line.energy { stroke: #70eb87; color: #70eb87; }.operations-line.turbines { stroke: #ff6c6c; color: #ff6c6c; stroke-dasharray: 4 2; stroke-linecap: square; }.operations-line.flow { stroke: #70b9ff; color: #70b9ff; }
+.operations-axis { display: flex; justify-content: space-between; color: #969389; font: .59rem 'DM Mono', monospace; }
+@media (max-width: 560px) { .operations-heading { align-items: start; flex-direction: column; }.operations-cota { min-width: 0; padding-left: 0; border-left: 0; }.operations-legend small { width: 100%; margin-left: 0; }.live-operations-chart svg { height: 205px; } }
