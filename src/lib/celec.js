@@ -55,23 +55,30 @@ export async function loadPlantTelemetry(plant, period, date, signal) {
   return { units, flow, level }
 }
 
-const monthDate = (date, offset) => {
-  const value = new Date(`${date.slice(0, 7)}-01T12:00:00Z`)
-  value.setUTCMonth(value.getUTCMonth() - offset)
-  return value.toISOString().slice(0, 10)
+function dayRange(startingDate, endingDate) {
+  const start = new Date(`${startingDate}T12:00:00Z`)
+  const end = new Date(`${endingDate}T12:00:00Z`)
+  if (start > end) throw new Error('La fecha inicial debe ser anterior o igual a la fecha final')
+  const dates = []
+  while (start <= end) {
+    dates.push(start.toISOString().slice(0, 10))
+    start.setUTCDate(start.getUTCDate() + 1)
+  }
+  if (dates.length > 31) throw new Error('El rango diario máximo es de 31 días')
+  return dates
 }
 
 const average = (series) => series.length ? series.reduce((sum, item) => sum + item.value, 0) / series.length : null
 
-// CELEC publica energía diaria por mes y, cuando existe, telemetría promediada por mes.
-// Se conserva la ausencia de caudal en vez de interpolarla.
-export async function loadPlantHistory(plant, endingDate, months = 6, signal) {
-  const requests = Array.from({ length: months }, async (_, index) => {
-    const date = monthDate(endingDate, index)
+// CELEC publica series horarias por día. Cada fecha se agrega sin interpolar
+// para construir el rango diario solicitado por el usuario.
+export async function loadPlantHistory(plant, startingDate, endingDate, signal) {
+  const requests = dayRange(startingDate, endingDate).map(async (date) => {
     const fecha = asApiDate(date)
+    const { start, end } = utcWindow(date)
     const [energyDaily, flowDaily] = await Promise.all([
-      getItems(`${plant.api}${periods.month.energy}`, { fecha }, signal),
-      getItems(`sardomcsr/${periods.month.points}`, { mrid: plant.flow, fecha }, signal),
+      getItems(`${plant.api}${periods.day.energy}`, { fecha }, signal),
+      getItems('sardomcsr/pointValues', { mrid: plant.flow, fechaInicio: start, fechaFin: end, fecha }, signal),
     ])
     return {
       at: date,
@@ -79,7 +86,7 @@ export async function loadPlantHistory(plant, endingDate, months = 6, signal) {
       flow: average(flowDaily),
     }
   })
-  const monthsData = (await Promise.all(requests)).reverse()
+  const monthsData = await Promise.all(requests)
   return {
     energy: monthsData.filter((item) => Number.isFinite(item.energy)).map((item) => ({ at: item.at, value: item.energy })),
     flow: monthsData.filter((item) => Number.isFinite(item.flow)).map((item) => ({ at: item.at, value: item.flow })),

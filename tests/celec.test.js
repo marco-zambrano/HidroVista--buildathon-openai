@@ -105,21 +105,25 @@ test('loadPlantTelemetry mensual no envía una ventana horaria', { concurrency: 
   }
 })
 
-test('loadPlantHistory compone seis meses de generación y caudal publicados', { concurrency: false }, async () => {
+test('loadPlantHistory consulta únicamente los días dentro del rango seleccionado', { concurrency: false }, async () => {
   const requests = []
   globalThis.fetch = async (url) => {
     const request = new URL(url); requests.push(request)
-    return jsonResponse([{ loctimestamp: '2026-07-01T05:00:00Z', valueedit: request.pathname.includes('EnerMes') ? 10 : 4 }])
+    return jsonResponse([{ loctimestamp: '2026-07-01T05:00:00Z', valueedit: request.pathname.includes('EnerDia') ? 10 : 4 }])
   }
   try {
-    const result = await loadPlantHistory(plants[0], '2026-07-15', 6)
+    const result = await loadPlantHistory(plants[0], '2026-07-10', '2026-07-15')
     assert.equal(requests.length, 12)
     assert.equal(result.energy.length, 6)
     assert.equal(result.flow.length, 6)
     assert.equal(result.energy.at(-1).value, 10)
     assert.equal(result.flow.at(-1).value, 4)
-    assert.ok(requests.some((request) => request.pathname.endsWith('/mazEnerMes')))
-    assert.ok(requests.some((request) => request.pathname.endsWith('/pointValuesMesAvg')))
+    assert.deepEqual([...new Set(requests.map((request) => request.searchParams.get('fecha')))], [
+      '10/07/2026 00:00:00', '11/07/2026 00:00:00', '12/07/2026 00:00:00',
+      '13/07/2026 00:00:00', '14/07/2026 00:00:00', '15/07/2026 00:00:00',
+    ])
+    assert.ok(requests.some((request) => request.pathname.endsWith('/mazEnerDia')))
+    assert.ok(requests.some((request) => request.pathname.endsWith('/pointValues')))
   } finally {
     globalThis.fetch = originalFetch
   }
