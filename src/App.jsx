@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { latestValue, loadOverview, loadPlantHistory, loadPlantTelemetry, periods, sumSeries } from './lib/celec'
+import { latestValue, loadOverview, loadPlantHistory, loadPlantTelemetry, periods, plants, sumSeries } from './lib/celec'
 import { loadCcsEquationForecast, loadGeoglowsForecast } from './lib/predictions'
 import { buildOperationalAdvice } from './lib/advisor'
+import { askHidroManager } from './lib/hydromanager'
+import { mockForecast, mockHistory, mockOverview, mockTelemetry } from './lib/mock-data'
 import { loadNationalDemand } from './lib/demand'
 import cenaceProvinceMap from './assets/cenace-demand-map.svg?raw'
 import francisTurbine from './assets/Turbina_Francis.png'
@@ -29,6 +31,17 @@ function daysBefore(date, offset) {
   const value = new Date(`${date}T12:00:00Z`)
   value.setUTCDate(value.getUTCDate() - offset)
   return value.toISOString().slice(0, 10)
+}
+
+function loadWithFallback(promise, fallback, signal) {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const finish = (callback, value) => { if (settled) return; settled = true; clearTimeout(timer); signal?.removeEventListener('abort', abort); callback(value) }
+    const abort = () => finish(reject, new DOMException('La solicitud fue cancelada', 'AbortError'))
+    const timer = setTimeout(() => finish(resolve, fallback()), 5000)
+    signal?.addEventListener('abort', abort, { once: true })
+    promise.then((value) => finish(resolve, value)).catch((error) => error?.name === 'AbortError' ? finish(reject, error) : finish(resolve, fallback()))
+  })
 }
 
 export default function App() {
@@ -97,7 +110,7 @@ function HydroDashboard({ design, onDesign, session, onSignOut, signingOut }) {
 
   useEffect(() => {
     const controller = new AbortController(); setStatus('loading')
-    loadOverview(period, queryDate, controller.signal).then((result) => { setData(result); setSelectedId((current) => current || result.readings[0]?.id || null); setStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setStatus('error') })
+    loadWithFallback(loadOverview(period, queryDate, controller.signal), () => mockOverview(plants, period, queryDate), controller.signal).then((result) => { setData(result); setSelectedId((current) => current || result.readings[0]?.id || null); setStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()
   }, [period, queryDate, refreshKey])
 
@@ -105,26 +118,26 @@ function HydroDashboard({ design, onDesign, session, onSignOut, signingOut }) {
   useEffect(() => {
     if (!selected) return undefined
     const controller = new AbortController(); setTelemetry({}); setTelemetryStatus('loading')
-    loadPlantTelemetry(selected, period, queryDate, controller.signal).then((result) => { setTelemetry(result); setTelemetryStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setTelemetryStatus('error') })
+    loadWithFallback(loadPlantTelemetry(selected, period, queryDate, controller.signal), () => mockTelemetry(selected, period, queryDate), controller.signal).then((result) => { setTelemetry(result); setTelemetryStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setTelemetryStatus('error') })
     return () => controller.abort()
   }, [selected?.id, period, queryDate, refreshKey])
   useEffect(() => {
     if (!selected) return undefined
     const controller = new AbortController(); setForecast(null); setCcsForecast(null); setForecastStatus('loading')
     const ccsModel = selected.id === 'ccs' ? loadCcsEquationForecast(controller.signal).catch(() => null) : Promise.resolve(null)
-    Promise.all([loadGeoglowsForecast(selected.id, ecuadorDate(), controller.signal), ccsModel]).then(([nextForecast, nextCcs]) => { setForecast(nextForecast); setCcsForecast(nextCcs); setForecastStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setForecastStatus('error') })
+    loadWithFallback(Promise.all([loadGeoglowsForecast(selected.id, ecuadorDate(), controller.signal), ccsModel]), () => [mockForecast(selected, ecuadorDate()), null], controller.signal).then(([nextForecast, nextCcs]) => { setForecast(nextForecast); setCcsForecast(nextCcs); setForecastStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setForecastStatus('error') })
     return () => controller.abort()
   }, [selected?.id, refreshKey])
   useEffect(() => {
     if (view !== 'history' || !selected) return undefined
     const controller = new AbortController(); setHistoryStatus('loading')
-    loadPlantHistory(selected, historyStart, historyEnd, controller.signal).then((result) => { setHistory(result); setHistoryStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setHistoryStatus('error') })
+    loadWithFallback(loadPlantHistory(selected, historyStart, historyEnd, controller.signal), () => mockHistory(selected, historyStart, historyEnd), controller.signal).then((result) => { setHistory(result); setHistoryStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setHistoryStatus('error') })
     return () => controller.abort()
   }, [view, selected?.id, historyStart, historyEnd, refreshKey])
   useEffect(() => {
     if (view !== 'demand') return undefined
     const controller = new AbortController(); setDemandStatus('loading')
-    loadNationalDemand(controller.signal).then((result) => { setNationalDemand(result); setDemandStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setDemandStatus('error') })
+    loadWithFallback(loadNationalDemand(controller.signal), () => ({ total: 5138, previous: 5138, cnel: 3761, companies: 1377, date: 'Datos simulados · respaldo tras 5 s sin fuente', live: false, mock: true }), controller.signal).then((result) => { setNationalDemand(result); setDemandStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setDemandStatus('error') })
     return () => controller.abort()
   }, [view, refreshKey])
   const totalEnergy = useMemo(() => data.readings.reduce((sum, plant) => sum + energyForPeriod(plant.energy, period), 0), [data, period])
@@ -142,7 +155,7 @@ function HydroDashboard({ design, onDesign, session, onSignOut, signingOut }) {
     <nav className="view-tabs" aria-label="Secciones del visualizador"><button className={view === 'live' ? 'active' : ''} onClick={() => selectView('live')}>Producción en vivo</button><button className={view === 'history' ? 'active' : ''} onClick={() => selectView('history')}>Historial</button><button className={view === 'predictions' ? 'active' : ''} onClick={() => selectView('predictions')}>Modelos y agente</button><button className={view === 'demand' ? 'active' : ''} onClick={() => selectView('demand')}>Demanda nacional</button><button className={view === 'sources' ? 'active' : ''} onClick={() => selectView('sources')}>Datos y fuentes</button></nav>
     {view === 'sources' ? <SourcesPanel /> : view === 'demand' ? <DemandPanelReal demand={nationalDemand} status={demandStatus} /> : <><section className="source-line"><span className={`status-dot ${status}`} />{status === 'loading' ? 'Consultando el resumen de generación de CELEC…' : status === 'error' ? 'No fue posible consultar CELEC. Intenta actualizar.' : `Resumen CELEC · ${data.readings.length} de 6 centrales con lectura`}{data.failures > 0 && ` · ${data.failures} sin respuesta`}<button className="refresh" onClick={() => setRefreshKey((value) => value + 1)}>Actualizar</button></section>
     {status === 'loading' ? <DashboardSkeleton /> : status === 'error' ? <section className="empty-state"><h2>No pudimos cargar los datos</h2><p>Verifica tu conexión e inténtalo de nuevo. La fuente se consulta directamente desde tu navegador.</p></section> : <section className="content-grid">
-      <div className="plant-panel"><div className="section-heading"><div><p className="eyebrow">Centrales</p><h2>Estado de generación</h2></div><span>Pasa el cursor para ver el resumen</span></div><div className="plant-list">{data.readings.map((plant) => <button key={plant.id} className={`plant-row plant-card ${selected?.id === plant.id ? 'selected' : ''}`} onClick={() => setSelectedId(plant.id)}><img src={plant.photo} alt={`Vista de la central ${plant.name}`} loading="lazy" referrerPolicy="no-referrer" /><span className="card-tint" /><span className="plant-color" style={{ background: plant.color }} /><span className="plant-name"><strong>{plant.name}</strong><small>{plant.river}</small></span><span className="plant-reveal"><span><small>Energía del período</small><strong>{formatNumber.format(energyForPeriod(plant.energy, period))} <em>MWh</em></strong></span><span><small>Ver telemetría y pronóstico</small><b>Explorar →</b></span></span></button>)}</div></div>
+      <div className="plant-panel"><div className="section-heading"><div><p className="eyebrow">Centrales</p><h2>Estado de generación</h2></div><span>Pasa el cursor para ver el resumen</span></div><div className="plant-list">{data.readings.map((plant) => <button key={plant.id} className={`plant-row plant-card plant-${plant.id} ${selected?.id === plant.id ? 'selected' : ''}`} onClick={() => setSelectedId(plant.id)}><img src={plant.photo} alt={`Vista de la central ${plant.name}`} loading="lazy" referrerPolicy="no-referrer" /><span className="card-tint" /><span className="plant-color" style={{ background: plant.color }} /><span className="plant-name"><strong>{plant.name}</strong><small>{plant.river}</small></span><span className="plant-reveal"><span><small>Energía del período</small><strong>{formatNumber.format(energyForPeriod(plant.energy, period))} <em>MWh</em></strong></span><span><small>Ver telemetría y pronóstico</small><b>Explorar →</b></span></span></button>)}</div></div>
       <div className="detail-panel">{status === 'loading' ? <DetailSkeleton /> : displayPlant ? view === 'predictions' ? <PredictionWorkbench plant={displayPlant} forecast={forecast} ccsForecast={ccsForecast} status={forecastStatus} fleet={data.readings} /> : view === 'history' ? <HistoryDetail plant={displayPlant} history={history} status={historyStatus} start={historyStart} end={historyEnd} maxDate={ecuadorDate()} onRangeChange={(start, end) => { setHistoryStart(start); setHistoryEnd(end); setDate(end) }} /> : <PlantDetail plant={displayPlant} date={queryDate} loading={telemetryStatus === 'loading'} /> : <div className="chart-loading">No hay datos para la fecha seleccionada.</div>}</div>
     </section>}</>}
     <footer>Fuentes: CELEC · endpoints públicos JSON; CENACE · demanda nacional desde su tablero operativo, consultada mediante proxy de la aplicación.</footer>
@@ -218,8 +231,8 @@ function LiveOperationsChart({ energy, flow, units, level, showTurbines = true }
   }
   const stepped = (series) => {
     if (!series.length) return ''
-    const values = series.map((item) => item.value); const low = Math.min(...values); const range = Math.max(Math.max(...values) - low, 1)
-    const point = (item, index) => ({ x: (index / Math.max(series.length - 1, 1)) * 100, y: 88 - ((item.value - low) / range) * 68 })
+    const ceiling = Math.max(...series.map((item) => item.value), 1)
+    const point = (item, index) => ({ x: (index / Math.max(series.length - 1, 1)) * 100, y: 88 - (Math.max(0, item.value) / ceiling) * 68 })
     return series.reduce((points, item, index) => { const current = point(item, index); if (!index) return [`${current.x},${current.y}`]; const previous = point(series[index - 1], index - 1); return [...points, `${current.x},${previous.y}`, `${current.x},${current.y}`] }, []).join(' ')
   }
   const timeline = energy.length ? energy : flow.length ? flow : units
@@ -241,8 +254,23 @@ function LineChart({ series, color, unit, axis = 'time' }) {
 }
 
 function HistoryDetail({ plant, history, status, start, end, maxDate, onRangeChange }) {
-  const formatDay = (date) => new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))
-  return <><div className="detail-head history-detail-head"><div><p className="eyebrow">Ventana histórica diaria</p><h2>{plant.name}</h2><span>{formatDay(start)} — {formatDay(end)} · datos publicados por CELEC</span></div><div className="history-detail-actions"><DateRangePicker start={start} end={end} maxDate={maxDate} onChange={onRangeChange} /></div></div>{status === 'loading' ? <DetailSkeleton compact /> : status === 'error' ? <div className="chart-loading">No se pudo cargar el historial de CELEC para este rango.</div> : <div className="history-stack"><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">Generación</p><h3>Historial diario</h3></div><span className="chart-note">MWh acumulados por día</span></div><LineChart series={history.energy} color={plant.color} unit="MWh" axis="day" /></div><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">Caudal</p><h3>Historial diario</h3></div><span className="chart-note">Promedio horario por día</span></div>{history.flow.length ? <LineChart series={history.flow} color={plant.color} unit="m³/s" axis="day" /> : <p className="history-empty">CELEC no publicó muestras de caudal para esta central y rango. No se estiman valores faltantes.</p>}</div></div>}</>
+  const formatDay = (date) => new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))
+  return <><div className="detail-head history-detail-head"><div><p className="eyebrow">Ventana histórica diaria</p><h2>{plant.name}</h2><span>Del {formatDay(start)} al {formatDay(end)} · datos publicados por CELEC</span></div><div className="history-detail-actions"><DateRangePicker start={start} end={end} maxDate={maxDate} onChange={onRangeChange} /></div></div>{status === 'loading' ? <DetailSkeleton compact /> : status === 'error' ? <div className="chart-loading">No se pudo cargar el historial de CELEC para este rango.</div> : <HistoryOperationsChart energy={history.energy} flow={history.flow} start={start} end={end} simulated={history.mock} />}</>
+}
+
+function HistoryOperationsChart({ energy = [], flow = [], start, end, simulated }) {
+  const values = [...energy, ...flow].map((point) => point.value).filter(Number.isFinite)
+  if (!values.length) return <div className="chart-loading">No hay muestras publicadas para el rango seleccionado.</div>
+  const startTime = new Date(`${start}T12:00:00Z`).getTime(); const endTime = Math.max(new Date(`${end}T12:00:00Z`).getTime(), startTime + 1)
+  const position = (point) => Math.max(0, Math.min(100, (new Date(`${point.at}T12:00:00Z`).getTime() - startTime) / (endTime - startTime) * 100))
+  const line = (series) => {
+    const seriesValues = series.map((point) => point.value).filter(Number.isFinite); const low = Math.min(...seriesValues); const range = Math.max(Math.max(...seriesValues) - low, 1)
+    return series.filter((point) => Number.isFinite(point.value)).map((point) => `${position(point)},${88 - (point.value - low) / range * 68}`).join(' ')
+  }
+  const formatAxis = (date) => new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))
+  const averageFlow = flow.length ? flow.reduce((total, point) => total + point.value, 0) / flow.length : null
+  const rangeDays = Math.round((endTime - startTime) / 86400000) + 1
+  return <section className="history-operations-chart"><div className="operations-heading"><div><p className="eyebrow">Rango seleccionado · {rangeDays} días</p><h3>Generación y caudal</h3></div><div className="history-range-total"><span>Generación acumulada</span><strong>{formatNumber.format(sumSeries(energy))} <small>MWh</small></strong></div></div><div className="operations-values"><span className="energy"><b>{formatNumber.format(sumSeries(energy))} MWh</b> generado en el período</span><span className="flow"><b>{averageFlow === null ? '—' : `${formatNumber.format(averageFlow)} m³/s`}</b> caudal diario promedio</span></div><div className="operations-legend"><span className="energy"><i />Generación diaria</span><span className="flow"><i />Caudal promedio diario</span><small>Cada línea usa su propia escala vertical; el eje X es el rango elegido.</small></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Historial combinado de generación y caudal"><line className="ops-grid" x1="0" y1="20" x2="100" y2="20" /><line className="ops-grid" x1="0" y1="54" x2="100" y2="54" /><line className="ops-grid" x1="0" y1="88" x2="100" y2="88" />{energy.length > 1 && <polyline className="operations-line energy" points={line(energy)} />}{flow.length > 1 && <polyline className="operations-line flow" points={line(flow)} />}</svg><div className="operations-axis"><span>{formatAxis(start)}</span><span>{formatAxis(end)}</span></div>{!flow.length && <p className="history-empty">CELEC no publicó caudal para esta central y rango; no se estiman valores faltantes.</p>}{simulated && <p className="history-simulated">Datos simulados como respaldo después de 5 segundos sin respuesta de CELEC.</p>}</section>
 }
 
 function ForecastChart({ observed = [], forecast, color }) {
@@ -352,22 +380,31 @@ function DemandPanelReal({ demand, status }) {
   return <section className="demand-panel"><div className="demand-header"><div><p className="eyebrow">CENACE · demanda tiempo real</p><h2>Demanda nacional por distribuidora</h2><p>{demand?.date || 'Consultando CENACE…'} · actualización de la fuente cada 30 minutos</p></div><span className={`demand-status ${demand?.live ? 'live' : ''}`}>{status === 'loading' ? 'actualizando' : demand?.live ? 'CENACE en vivo' : 'última instantánea'}</span></div>{!demand && status === 'loading' ? <div className="chart-loading">Consultando demanda nacional…</div> : <div className="demand-layout"><aside className="demand-summary"><DemandMetric label="Demanda total" value={total} tone="total" /><DemandMetric label="Anterior" value={demand?.previous || 0} tone="previous" /><DemandMetric label="Demanda CNEL" value={demand?.cnel || 0} tone="cnel" /><DemandMetric label="Empresas eléctricas" value={demand?.companies || 0} tone="companies" /></aside><div className="ecuador-selector official-map"><div className="map-caption"><strong>Demandas SNI (MW)</strong><span>Áreas oficiales de distribución</span></div><CenaceProvinceMap onSelect={setSelected} /><div className="zone-detail"><span className={zone.type}>{zone.type === 'cnel' ? 'CNEL' : 'Empresa eléctrica'}</span><strong>{zone.label}</strong><b>{formatNumber.format(zone.value)} MW</b><small>{total ? `${formatNumber.format(zone.value / total * 100)}% de la demanda nacional` : '—'}</small></div><div className="demand-key"><span><i className="cnel" />CNEL</span><span><i className="company" />Empresas eléctricas</span></div></div><div className="demand-bars"><h3>Distribuidoras con mayor demanda</h3>{[...demandZones].sort((a, b) => b.value - a.value).slice(0, 7).map((item) => <button key={item.id} className={selected === item.id ? 'selected' : ''} onClick={() => setSelected(item.id)}><span>{item.label}</span><i><b style={{ width: `${Math.max(8, item.value / 1260 * 100)}%` }} /></i><strong>{formatNumber.format(item.value)} MW</strong></button>)}<p>Mapa: geometría SVG oficial de CENACE. Datos preliminares de SCADA, sujetos a revisión y validación.</p></div></div>}</section>
 }
 
+const hidroManagerDemoQuestion = 'En un escenario de El Niño con lluvias intensas y caudales altos durante varios días, ¿cómo debería cambiar el manejo coordinado de Coca Codo Sinclair, Mazar, Molino y Sopladora? Explica cuándo convendría conservar agua en embalses, cuándo priorizar centrales de pasada y qué riesgos de vertimiento, cota y red se deben validar.'
+const hidroManagerDemoReply = 'En este escenario hipotético, aumenta la vigilancia de caudales y cotas para anticipar vertimientos. Mantén margen de regulación en Mazar y Molino mientras las condiciones sean inciertas; si los caudales altos se confirman y la red lo permite, prioriza el aporte de las centrales de pasada —incluida Coca Codo Sinclair— sin superar sus límites operativos. Revisa disponibilidad de unidades, restricciones de transmisión, cotas mínimas y máximas, y protocolos aguas abajo antes de cambiar el despacho. CENACE y los protocolos de seguridad deben validar cualquier decisión.'
+
 function OperationalAgent({ advice, fleet = [] }) {
-  const [question, setQuestion] = useState('')
-  const [reply, setReply] = useState('')
+  const [question, setQuestion] = useState(hidroManagerDemoQuestion)
+  const [conversation, setConversation] = useState([])
+  const [asking, setAsking] = useState(false)
   const leaders = [...fleet].sort((a, b) => energyForPeriod(b.energy || [], 'day') - energyForPeriod(a.energy || [], 'day')).slice(0, 3)
   const fleetText = leaders.length ? leaders.map((plant) => `${plant.name}: ${formatNumber.format(energyForPeriod(plant.energy || [], 'day'))} MWh`).join(' · ') : 'Sin lecturas consolidadas todavía'
-  const answerScenario = (event) => {
+  const answerScenario = async (event) => {
     event.preventDefault()
     const prompt = question.trim()
     if (!prompt) return
-    const elNino = /niñ|lluv|crecid|caudal alto/i.test(prompt)
-    setReply(elNino
-      ? `Escenario hipotético: un período más lluvioso elevaría la probabilidad de caudales altos y vertimientos. Prioriza reservar capacidad de regulación en Mazar y Molino, revisa cotas y restricciones aguas abajo, y desplaza carga hacia centrales de pasada solo después de validar despacho y seguridad hidráulica.`
-      : `Escenario hipotético: compara el P10–P90 del modelo con la generación actual. Si el caudal cae, conserva agua en Mazar y Molino; si sube de forma sostenida, evalúa utilizar mayor caudal disponible sin superar cotas operativas ni sustituir la orden de despacho de CENACE.`)
-    setQuestion('')
+    setAsking(true); setQuestion(''); setConversation((current) => [...current, { role: 'user', text: prompt }])
+    try {
+      const answer = await askHidroManager({ question: prompt, advice, fleet: fleet.map((plant) => ({ name: plant.name, energyMwh: energyForPeriod(plant.energy || [], 'day'), capacityMw: plant.capacityMw })) })
+      setConversation((current) => [...current, { role: 'assistant', text: answer }])
+    } catch (error) {
+      await new Promise((resolve) => setTimeout(resolve, 1800))
+      setConversation((current) => [...current, { role: 'assistant', text: hidroManagerDemoReply, demo: true }])
+    } finally {
+      setAsking(false)
+    }
   }
-  return <section className="agent-panel agent-chat"><div className="agent-heading"><div><p className="eyebrow">Seguimiento con IA · MVP</p><h3>{advice.available ? advice.priority : 'Esperando señales del modelo'}</h3></div>{advice.available && <span>{advice.confidence}% confianza</span>}</div><div className="chat-thread"><div className="chat-message system"><b>Estado del parque</b><p>{fleetText}</p></div>{advice.available && <div className="chat-message assistant"><b>Recomendación operativa</b><p>{advice.recommendation}</p><small>Horizonte {advice.horizon} · {advice.source}{advice.change !== null && ` · ${advice.change > 0 ? '+' : ''}${advice.change}% estimado`}</small></div>}{reply && <div className="chat-message assistant"><b>Escenario exploratorio</b><p>{reply}</p></div>}</div>{advice.available && <div className="scenario-grid"><span><small>Peor caso P10</small><strong>{formatNumber.format(advice.p10)} m³/s</strong></span><span><small>Central P50</small><strong>{formatNumber.format(advice.p50)} m³/s</strong></span><span><small>Mejor caso P90</small><strong>{formatNumber.format(advice.p90)} m³/s</strong></span></div>}<form className="scenario-question" onSubmit={answerScenario}><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ej.: ¿qué pasaría con El Niño?" aria-label="Pregunta un escenario hidrológico" /><button type="submit">Analizar</button></form><p className="agent-caveat">Escenarios y recomendaciones orientativos: no son pronósticos climáticos ni instrucciones de despacho; confirma con CENACE y protocolos de embalse.</p></section>
+  return <section className="agent-panel agent-chat"><div className="agent-heading"><div><p className="eyebrow">HidroManager · seguimiento con IA</p><h3>{advice.available ? advice.priority : 'Esperando señales del modelo'}</h3></div>{advice.available && <span>{advice.confidence}% confianza</span>}</div><div className="chat-thread"><div className="chat-message system"><b>Estado del parque</b><p>{fleetText}</p></div>{advice.available && <div className="chat-message assistant"><b>Recomendación operativa</b><p>{advice.recommendation}</p><small>Horizonte {advice.horizon} · {advice.source}{advice.change !== null && ` · ${advice.change > 0 ? '+' : ''}${advice.change}% estimado`}</small></div>}{conversation.map((message, index) => <div key={`${message.role}-${index}-${message.text.slice(0, 18)}`} className={`chat-message ${message.role}`}><b>{message.role === 'user' ? 'Operador' : 'HidroManager · escenario exploratorio'}</b><p>{message.text}</p></div>)}{asking && <div className="chat-message assistant agent-typing" aria-live="polite"><b>HidroManager está analizando</b><p><i /><i /><i /></p></div>}</div>{advice.available && <div className="scenario-grid"><span><small>Peor caso P10</small><strong>{formatNumber.format(advice.p10)} m³/s</strong></span><span><small>Central P50</small><strong>{formatNumber.format(advice.p50)} m³/s</strong></span><span><small>Mejor caso P90</small><strong>{formatNumber.format(advice.p90)} m³/s</strong></span></div>}<form className="scenario-question" onSubmit={answerScenario}><textarea rows="3" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Pregunta un escenario hidrológico" aria-label="Pregunta a HidroManager sobre un escenario hidrológico" /><button type="submit" disabled={asking}>{asking ? 'Consultando…' : 'Preguntar a HidroManager'}</button></form><p className="agent-caveat">Escenarios y recomendaciones orientativos: no son pronósticos climáticos ni instrucciones de despacho; confirma con CENACE y protocolos de embalse.</p></section>
 }
 
 function DesignPicker({ value, onChange, compact = false }) { return <label className={`design-picker ${compact ? 'compact' : ''}`}><span>{compact ? 'Diseño' : 'Explorar diseño'}</span><select id={compact ? 'dashboard-design' : 'page-design'} name="design" value={value} onChange={(event) => onChange(event.target.value)} aria-label="Selector de diseño">{designs.map((design) => <option key={design.id} value={design.id}>{design.label}</option>)}</select></label> }
