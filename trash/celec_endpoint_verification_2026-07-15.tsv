@@ -25,3 +25,12 @@ telemetria	Agoyán	unidades	pointValues?mrid=140503	200	24	2026-07-15T06:00:00Z	
 telemetria	Agoyán	caudal_m3_s	pointValues?mrid=140537	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
 telemetria	Agoyán	cota_msnm	pointValues?mrid=140031	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
 energia	Manduriacu	MWh	manEnerDia	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Manduriacu	MWh	manEnerAnios	200	10	2017-01-01T05:00:00Z	2026-01-01T05:00:00Z
+telemetria	Manduriacu	unidades	pointValues?mrid=110503	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Manduriacu	caudal_m3_s	pointValues?mrid=110537	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Manduriacu	cota_msnm	pointValues?mrid=110031	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Coca Codo Sinclair	MWh	ccsEnerDia	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Coca Codo Sinclair	MWh	ccsEnerAnios	200	11	2016-01-01T05:00:00Z	2026-01-01T05:00:00Z
+telemetria	Coca Codo Sinclair	unidades	pointValues?mrid=100503	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Coca Codo Sinclair	caudal_m3_s	pointValues?mrid=100037	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Coca Codo Sinclair	cota_msnm	pointValues?mrid=100540	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z

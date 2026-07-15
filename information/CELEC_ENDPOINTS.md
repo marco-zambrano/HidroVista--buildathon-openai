@@ -32,6 +32,47 @@ frontend. Las llamadas descritas devuelven JSON sin token de autenticación.
 - Parámetros de las series por punto: `mrid`, `fechaInicio`, `fechaFin` y
   `fecha` (`dd/MM/yyyy HH:mm:ss`).
 
+### Ejemplos de request y respuesta
+
+Con `curl`, consultar la energía diaria de Mazar:
+
+```bash
+curl -G 'https://generacioncsr.celec.gob.ec:8443/ords/csr/sardommaz/mazEnerDia' \
+  --data-urlencode 'fecha=15/07/2026 00:00:00'
+```
+
+La respuesta llega como JSON. Cada elemento es una muestra horaria en UTC y
+el campo numérico es `valueedit`:
+
+```json
+{
+  "items": [
+    {"loctimestamp": "2026-07-15T06:00:00Z", "valueedit": 84.995527},
+    {"loctimestamp": "2026-07-15T07:00:00Z", "valueedit": 84.996233}
+  ],
+  "count": 24,
+  "hasMore": false
+}
+```
+
+En JavaScript, consultar caudal de Mazar y extraer una serie para graficar:
+
+```js
+const params = new URLSearchParams({
+  mrid: '30538', // caudal de Mazar
+  fechaInicio: '2026-07-15T06:00:00.000Z',
+  fechaFin: '2026-07-16T05:00:00.000Z',
+  fecha: '15/07/2026 01:00:00',
+});
+const response = await fetch(
+  `https://generacioncsr.celec.gob.ec:8443/ords/csr/sardomcsr/pointValues?${params}`,
+);
+const { items } = await response.json();
+const serie = items
+  .filter(({ valueedit }) => valueedit !== null)
+  .map(({ loctimestamp, valueedit }) => ({ at: loctimestamp, caudalM3s: valueedit }));
+```
+
 Plantilla probada:
 
 ```text
@@ -118,6 +159,13 @@ Mazar empiezan en 2010; los de Paute-Molino en 1983; Sopladora y Agoyán en
 2016; Minas San Francisco en 2018; y Manduriacu en 2017. La disponibilidad
 debe comprobarse por `mrid`, pues la serie de unidades puede iniciar después
 de caudal/cota (por ejemplo, Mazar y Paute-Molino: 2013 para unidades).
+
+Ejemplo multianual, que devuelve una muestra por año calendario:
+
+```bash
+curl -G 'https://generacioncsr.celec.gob.ec:8443/ords/csr/sardommol/molEnerAnios' \
+  --data-urlencode 'fecha=15/07/2026 00:00:00'
+```
 
 ## Agregados CELEC Sur / cuenca Paute
 

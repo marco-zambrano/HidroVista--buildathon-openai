@@ -26,3 +26,7 @@ cobertura, hora de actualización y agregación distintas.
 
 Las pruebas y la captura HTML auxiliar viven en `trash/`; no forman parte de
 la integración de la aplicación.
+
+Los ejemplos copiables de request y los formatos exactos de respuesta están
+en las secciones «Ejemplos de request y respuesta» de los dos documentos
+técnicos.

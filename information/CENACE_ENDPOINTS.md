@@ -16,6 +16,31 @@ API histórica parametrizable. Se puede descargar/parsing el documento, pero
 no pedir por URL otra fecha, central o período. CENACE rotula los datos SCADA
 como preliminares y sujetos a revisión/validación.
 
+### Ejemplo de request y formato recibido
+
+```bash
+curl -L 'https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm' \
+  -o cenace.html
+```
+
+El resultado es **HTML**, no JSON. Las cinco pestañas están en el mismo
+documento; los botones sólo cambian cuál bloque `.tab-content` se muestra.
+Los números de las tarjetas se ven como HTML y las series están embebidas en
+llamadas `Plotly.newPlot`, por ejemplo:
+
+```html
+<h3>PRODUCCIÓN ENERGÉTICA (MWh)</h3>
+<div class="valor">61 688</div>
+<script>
+  Plotly.newPlot("…", [{"name":"Hidráulica", "x":["00:00","00:30"], "y":[…]}], …)
+</script>
+```
+
+No hay una llamada equivalente a `fetch(...).json()` para esta página. Si se
+automatiza su lectura, hay que parsear el HTML (tarjetas) o extraer los datos
+de Plotly desde el DOM; tratarlo como captura actual, no como servicio de
+consulta histórica.
+
 ## Pestañas y datos disponibles
 
 | Pestaña | Fecha/corte observado | Totales | Unidad de energía | Curvas |
