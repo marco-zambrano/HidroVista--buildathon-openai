@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { latestValue, loadOverview, loadPlantTelemetry, periods, sumSeries } from './lib/celec'
+import { loadCcsEquationForecast, loadGeoglowsForecast } from './lib/predictions'
 
 const initialForm = { email: '', password: '' }
 const formatNumber = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 })
@@ -63,6 +64,9 @@ function HydroDashboard({ session, onSignOut, signingOut }) {
   const [refreshKey, setRefreshKey] = useState(0)
   const [telemetry, setTelemetry] = useState({})
   const [telemetryStatus, setTelemetryStatus] = useState('idle')
+  const [forecast, setForecast] = useState(null)
+  const [ccsForecast, setCcsForecast] = useState(null)
+  const [forecastStatus, setForecastStatus] = useState('idle')
   const queryDate = period === 'month' ? `${date.slice(0, 7)}-01` : period === 'year' ? `${date.slice(0, 4)}-01-01` : date
 
   useEffect(() => {
@@ -78,6 +82,13 @@ function HydroDashboard({ session, onSignOut, signingOut }) {
     loadPlantTelemetry(selected, period, queryDate, controller.signal).then((result) => { setTelemetry(result); setTelemetryStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setTelemetryStatus('error') })
     return () => controller.abort()
   }, [selected?.id, period, queryDate, refreshKey])
+  useEffect(() => {
+    if (!selected) return undefined
+    const controller = new AbortController(); setForecast(null); setCcsForecast(null); setForecastStatus('loading')
+    const ccsModel = selected.id === 'ccs' ? loadCcsEquationForecast(controller.signal).catch(() => null) : Promise.resolve(null)
+    Promise.all([loadGeoglowsForecast(selected.id, ecuadorDate(), controller.signal), ccsModel]).then(([nextForecast, nextCcs]) => { setForecast(nextForecast); setCcsForecast(nextCcs); setForecastStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setForecastStatus('error') })
+    return () => controller.abort()
+  }, [selected?.id, refreshKey])
   const totalEnergy = useMemo(() => data.readings.reduce((sum, plant) => sum + energyForPeriod(plant.energy, period), 0), [data, period])
   const displayPlant = selected ? { ...selected, ...telemetry } : null
 
@@ -88,7 +99,7 @@ function HydroDashboard({ session, onSignOut, signingOut }) {
     <section className="summary-grid"><Summary label="Energía del período" value={totalEnergy} unit={periods[period].unit} note={`Agregado de ${periods[period].label.toLowerCase()}`} /><Summary label="Telemetría detallada" value={selected ? 1 : 0} unit="central" note={telemetryStatus === 'loading' ? 'Consultando central seleccionada' : selected?.name || 'Sin selección'} /><Summary label="Centrales visibles" value={data.readings.length} unit="de 7" note="Operación CELEC" /></section>
     {status === 'error' ? <section className="empty-state"><h2>No pudimos cargar los datos</h2><p>Verifica tu conexión e inténtalo de nuevo. La fuente se consulta directamente desde tu navegador.</p></section> : <section className="content-grid">
       <div className="plant-panel"><div className="section-heading"><div><p className="eyebrow">Centrales</p><h2>Estado de generación</h2></div><span>Selecciona una central</span></div><div className="plant-list">{data.readings.map((plant) => <button key={plant.id} className={`plant-row ${selected?.id === plant.id ? 'selected' : ''}`} onClick={() => setSelectedId(plant.id)}><span className="plant-color" style={{ background: plant.color }} /><span className="plant-name"><strong>{plant.name}</strong><small>{plant.river}</small></span><span className="plant-energy">{formatNumber.format(energyForPeriod(plant.energy, period))}<small>MWh</small></span><span className="chevron">›</span></button>)}</div></div>
-      <div className="detail-panel">{displayPlant ? <PlantDetail plant={displayPlant} metric={metric} onMetric={setMetric} date={queryDate} period={period} loading={telemetryStatus === 'loading'} /> : <div className="chart-loading">{status === 'loading' ? 'Cargando lecturas…' : 'No hay datos para la fecha seleccionada.'}</div>}</div>
+      <div className="detail-panel">{displayPlant ? <PlantDetail plant={displayPlant} metric={metric} onMetric={setMetric} date={queryDate} period={period} loading={telemetryStatus === 'loading'} forecast={forecast} ccsForecast={ccsForecast} forecastStatus={forecastStatus} /> : <div className="chart-loading">{status === 'loading' ? 'Cargando lecturas…' : 'No hay datos para la fecha seleccionada.'}</div>}</div>
     </section>}
     <footer>Fuente primaria: CELEC · Valores obtenidos desde endpoints públicos JSON. CENACE publica un tablero HTML de contexto nacional, no una API consultable por central.</footer>
   </main>
@@ -96,10 +107,10 @@ function HydroDashboard({ session, onSignOut, signingOut }) {
 
 function Summary({ label, value, unit, note }) { return <article className="summary-card"><span>{label}</span><strong>{formatNumber.format(value)} <small>{unit}</small></strong><p>{note}</p></article> }
 
-function PlantDetail({ plant, metric, onMetric, date, period, loading }) {
+function PlantDetail({ plant, metric, onMetric, date, period, loading, forecast, ccsForecast, forecastStatus }) {
   const metrics = { energy: { label: `Producción ${periods[period].telemetry}`, unit: periods[period].unit, series: plant.energy || [] }, flow: { label: 'Caudal', unit: 'm³/s', series: plant.flow || [] }, level: { label: 'Cota del embalse', unit: 'm s. n. m.', series: plant.level || [] } }
   const current = metrics[metric]
-  return <><div className="detail-head"><div><p className="eyebrow">{plant.river}</p><h2>{plant.name}</h2><span>{period === 'history' ? 'Último año de la serie histórica' : new Intl.DateTimeFormat('es-EC', { dateStyle: 'full', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))}</span></div><span className="plant-orb" style={{ background: plant.color }} /></div><div className="reading-grid"><Reading label="Energía del período" value={energyForPeriod(plant.energy, period)} unit={periods[period].unit} /><Reading label="Unidades activas" value={latestValue(plant.units)} unit="turbinas" /><Reading label="Caudal" value={latestValue(plant.flow)} unit="m³/s" /><Reading label="Cota" value={latestValue(plant.level)} unit="m s. n. m." /></div><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">{loading ? 'Actualizando telemetría' : `Serie ${periods[period].telemetry}`}</p><h3>{current.label}</h3></div><div className="metric-tabs">{Object.entries(metrics).map(([key, item]) => <button key={key} className={metric === key ? 'active' : ''} onClick={() => onMetric(key)}>{item.label.split(' ')[0]}</button>)}</div></div><LineChart series={current.series} color={plant.color} unit={current.unit} /></div></>
+  return <><div className="detail-head"><div><p className="eyebrow">{plant.river}</p><h2>{plant.name}</h2><span>{period === 'history' ? 'Último año de la serie histórica' : new Intl.DateTimeFormat('es-EC', { dateStyle: 'full', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))}</span></div><span className="plant-orb" style={{ background: plant.color }} /></div><div className="reading-grid"><Reading label="Energía del período" value={energyForPeriod(plant.energy, period)} unit={periods[period].unit} /><Reading label="Unidades activas" value={latestValue(plant.units)} unit="turbinas" /><Reading label="Caudal" value={latestValue(plant.flow)} unit="m³/s" /><Reading label="Cota" value={latestValue(plant.level)} unit="m s. n. m." /></div><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">{loading ? 'Actualizando telemetría' : `Serie ${periods[period].telemetry}`}</p><h3>{current.label}</h3></div><div className="metric-tabs">{Object.entries(metrics).map(([key, item]) => <button key={key} className={metric === key ? 'active' : ''} onClick={() => onMetric(key)}>{item.label.split(' ')[0]}</button>)}</div></div><LineChart series={current.series} color={plant.color} unit={current.unit} /></div><PredictionPanel plant={plant} forecast={forecast} ccsForecast={ccsForecast} status={forecastStatus} /></>
 }
 
 function Reading({ label, value, unit }) { return <div className="reading"><span>{label}</span><strong>{value === null || value === undefined ? '—' : formatNumber.format(value)}</strong><small>{unit}</small></div> }
@@ -110,6 +121,15 @@ function LineChart({ series, color, unit }) {
   const points = series.map((item, index) => `${(index / Math.max(series.length - 1, 1)) * 100},${88 - ((item.value - low) / range) * 70}`).join(' ')
   const latest = series[series.length - 1]
   return <div className="chart"><div className="chart-value"><strong>{formatNumber.format(latest.value)}</strong><span>{unit} · última lectura</span></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={`Gráfico de ${unit}`} role="img"><line x1="0" y1="18" x2="100" y2="18" /><line x1="0" y1="53" x2="100" y2="53" /><line x1="0" y1="88" x2="100" y2="88" /><polyline points={points} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg><div className="chart-axis"><span>{new Date(series[0].at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' })}</span><span>{new Date(latest.at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' })}</span></div></div>
+}
+
+function PredictionPanel({ plant, forecast, ccsForecast, status }) {
+  if (status === 'loading') return <section className="prediction-panel loading-prediction">Preparando pronóstico hidrológico…</section>
+  if (status === 'error') return <section className="prediction-panel"><p className="eyebrow">Predicción</p><h3>Pronóstico no disponible</h3><p>La fuente externa no respondió. La telemetría observada se mantiene separada del pronóstico.</p></section>
+  if (!forecast?.source) return <section className="prediction-panel"><p className="eyebrow">Predicción</p><h3>Sin modelo documentado</h3><p>{forecast?.reason || 'No hay un endpoint de predicción validado para esta central.'}</p></section>
+  const future = forecast.points.filter((point) => new Date(point.at).getTime() >= Date.now()).slice(0, 24)
+  const lead = future[0]
+  return <section className="prediction-panel"><div className="prediction-heading"><div><p className="eyebrow">Predicción de caudal</p><h3>Próximas horas</h3></div><span>Pronóstico · no telemetría</span></div>{lead ? <div className="prediction-main"><strong>{formatNumber.format(lead.value)}</strong><span>m³/s estimados</span><small>{new Date(lead.at).toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Guayaquil' })}</small></div> : <p>No hay puntos futuros publicados en la respuesta.</p>}{future.length > 1 && <LineChart series={future} color={plant.color} unit="m³/s" />}<p className="prediction-source">Fuente: {forecast.source}. GEOGLOWS se representa como tendencia y requiere validación contra CELEC.</p>{ccsForecast && <div className="ccs-model"><span>Modelo CCS validado · horizonte 3 h</span><strong>{formatNumber.format(ccsForecast.value)} m³/s</strong><small>Emitido {new Date(ccsForecast.issuedAt).toLocaleString('es-EC', { timeStyle: 'short', timeZone: 'America/Guayaquil' })} · objetivo {new Date(ccsForecast.targetAt).toLocaleTimeString('es-EC', { timeStyle: 'short', timeZone: 'America/Guayaquil' })}</small><p>219.53·H0719 + 115.85·H0728 − 7.86·M1124(t−9) + 42.80·M5247(t−6) + 0.50·M5124(t−6) − 47.79</p></div>}</section>
 }
 
 function ConfigurationNotice() { return <main className="page"><section className="card configuration"><span className="eyebrow">Falta configuración</span><h1>Conecta Supabase</h1><p>Copia <code>.env.example</code> como <code>.env.local</code> y añade la URL y la clave publicable de tu proyecto.</p><p className="hint">Encuéntralas en Supabase Dashboard → Project Settings → API. No uses una clave <code>service_role</code> en esta app.</p></section></main> }
