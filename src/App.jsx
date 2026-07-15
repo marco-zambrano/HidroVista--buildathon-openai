@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { latestValue, loadOverview, loadPlantHistory, loadPlantTelemetry, periods, sumSeries } from './lib/celec'
 import { loadCcsEquationForecast, loadGeoglowsForecast } from './lib/predictions'
@@ -71,21 +71,7 @@ export default function App() {
 function EcuadorPowerMark() { return <svg className="ecuador-mark" viewBox="0 0 80 100" role="img" aria-label="Ecuador con símbolo de electricidad"><path d="M35 4 49 8l5 11 10 7-2 12 8 9-6 9 3 13-9 7-1 13-10 5-8 8-9-8-12-2-4-13-8-9 4-14-4-12 9-9 2-13 12-4Z" /><path className="bolt" d="m43 22-17 29h12l-5 26 20-33H41Z" /></svg> }
 
 function HangingBulb() {
-  const bulb = useRef(null)
-  useEffect(() => {
-    let angle = 13; let velocity = 0; let previousScroll = window.scrollY; let frame
-    const tick = () => {
-      const scroll = window.scrollY; const impulse = scroll - previousScroll
-      previousScroll = scroll
-      velocity += (-angle * .035) + (impulse * .012)
-      velocity *= .942; angle += velocity
-      if (bulb.current) bulb.current.style.setProperty('--swing', `${Math.max(-17, Math.min(17, angle))}deg`)
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [])
-  return <div className="hanging-bulb" ref={bulb} aria-hidden="true"><span className="bulb-cord" /><span className="bulb-glow" /><span className="bulb-glass"><i>ϟ</i></span></div>
+  return <div className="hanging-bulb" aria-hidden="true"><span className="bulb-cord" /><span className="bulb-glow" /><span className="bulb-glass"><i>ϟ</i></span></div>
 }
 
 function HydroDashboard({ design, onDesign, session, onSignOut, signingOut }) {
