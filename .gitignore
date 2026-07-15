@@ -5,3 +5,8 @@ trash/
 .env
 .env.*
 !.env.example
+
+# Dependencias y archivos compilados
+node_modules/
+dist/
+*.local
