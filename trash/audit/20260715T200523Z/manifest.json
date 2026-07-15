@@ -1,0 +1,48 @@
+{
+  "collected_at_utc": "2026-07-15T20:05:23Z",
+  "assumption": "GEOGLOWS datetime treated as UTC; verify before scientific publication",
+  "models": [
+    {
+      "name": "mazar",
+      "kind": "hydroviewer",
+      "key": "620967750",
+      "mrid": "30538",
+      "file": "mazar.csv"
+    },
+    {
+      "name": "molino",
+      "kind": "hydropower",
+      "key": "Amaluza",
+      "mrid": "24811",
+      "file": "molino.csv"
+    },
+    {
+      "name": "sopladora",
+      "kind": "hydroviewer",
+      "key": "620976003",
+      "mrid": "90537",
+      "file": "sopladora.csv"
+    },
+    {
+      "name": "minas_sf",
+      "kind": "hydroviewer",
+      "key": "670022995",
+      "mrid": "650538",
+      "file": "minas_sf.csv"
+    },
+    {
+      "name": "agoyan",
+      "kind": "hydropower",
+      "key": "Agoyán",
+      "mrid": "140537",
+      "file": "agoyan.csv"
+    },
+    {
+      "name": "ccs_reference",
+      "kind": "hydroviewer",
+      "key": "620922213",
+      "mrid": "100037",
+      "file": "ccs_reference.csv"
+    }
+  ]
+}

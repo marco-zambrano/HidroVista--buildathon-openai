@@ -1,12 +1,7 @@
-# Datos y scripts auxiliares de investigación
-trash/
-
-# Variables de entorno y secretos locales
-.env
-.env.*
-!.env.example
-
-# Dependencias y archivos compilados
 node_modules/
 dist/
-*.local
+.env
+.env.local
+.vercel/
+.vercel
+.env*

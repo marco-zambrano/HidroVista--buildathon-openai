@@ -1,0 +1,745 @@
+{
+  "validated_at_utc": "2026-07-15T20:07:24Z",
+  "summary": [
+    {
+      "model": "mazar",
+      "n": 19,
+      "mae_m3_s": 11.202,
+      "bias_m3_s": -8.503
+    },
+    {
+      "model": "molino",
+      "n": 19,
+      "mae_m3_s": 17.659,
+      "bias_m3_s": -16.775
+    },
+    {
+      "model": "sopladora",
+      "n": 19,
+      "mae_m3_s": 34.372,
+      "bias_m3_s": 29.879
+    },
+    {
+      "model": "minas_sf",
+      "n": 20,
+      "mae_m3_s": 33.114,
+      "bias_m3_s": -33.114
+    },
+    {
+      "model": "agoyan",
+      "n": 20,
+      "mae_m3_s": 8.205,
+      "bias_m3_s": -8.205
+    },
+    {
+      "model": "ccs_reference",
+      "n": 20,
+      "mae_m3_s": 39.213,
+      "bias_m3_s": 11.963
+    }
+  ],
+  "rows": [
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T00:00:00Z",
+      "forecast": 68.199,
+      "actual": 85.33735093
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T01:00:00Z",
+      "forecast": 68.686,
+      "actual": 85.357045
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T02:00:00Z",
+      "forecast": 69.348,
+      "actual": 85.35280833
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T03:00:00Z",
+      "forecast": 69.967,
+      "actual": 85.18609167
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T04:00:00Z",
+      "forecast": 70.338,
+      "actual": 85.666915
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T06:00:00Z",
+      "forecast": 70.374,
+      "actual": 85.19938833
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T07:00:00Z",
+      "forecast": 70.113,
+      "actual": 89.45319278
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T08:00:00Z",
+      "forecast": 69.859,
+      "actual": 83.83406704
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T09:00:00Z",
+      "forecast": 69.705,
+      "actual": 75.7776463
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T10:00:00Z",
+      "forecast": 69.622,
+      "actual": 75.74497204
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T11:00:00Z",
+      "forecast": 69.551,
+      "actual": 83.66089704
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T12:00:00Z",
+      "forecast": 69.475,
+      "actual": 81.42688019
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T13:00:00Z",
+      "forecast": 69.412,
+      "actual": 77.08344241
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T14:00:00Z",
+      "forecast": 69.369,
+      "actual": 68.88211741
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T15:00:00Z",
+      "forecast": 69.349,
+      "actual": 55.31254
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T16:00:00Z",
+      "forecast": 69.359,
+      "actual": 59.70233667
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T17:00:00Z",
+      "forecast": 69.402,
+      "actual": 67.94013
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T18:00:00Z",
+      "forecast": 69.471,
+      "actual": 75.90815407
+    },
+    {
+      "model": "mazar",
+      "target_utc": "2026-07-15T19:00:00Z",
+      "forecast": 69.61,
+      "actual": 75.93058407
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T00:00:00Z",
+      "forecast": 100.082,
+      "actual": 142.914051
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T01:00:00Z",
+      "forecast": 100.234,
+      "actual": 145.115671
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T02:00:00Z",
+      "forecast": 100.587,
+      "actual": 150.055395
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T03:00:00Z",
+      "forecast": 100.275,
+      "actual": 139.322598
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T04:00:00Z",
+      "forecast": 99.847,
+      "actual": 124.084261
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T06:00:00Z",
+      "forecast": 98.789,
+      "actual": 96.445855
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T07:00:00Z",
+      "forecast": 98.447,
+      "actual": 95.617903
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T08:00:00Z",
+      "forecast": 98.059,
+      "actual": 106.844121
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T09:00:00Z",
+      "forecast": 97.387,
+      "actual": 103.495396
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T10:00:00Z",
+      "forecast": 96.378,
+      "actual": 115.237193
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T11:00:00Z",
+      "forecast": 95.087,
+      "actual": 102.200617
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T12:00:00Z",
+      "forecast": 93.66,
+      "actual": 100.85278
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T13:00:00Z",
+      "forecast": 92.244,
+      "actual": 89.021092
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T14:00:00Z",
+      "forecast": 90.953,
+      "actual": 99.930954
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T15:00:00Z",
+      "forecast": 89.835,
+      "actual": 94.138571
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T16:00:00Z",
+      "forecast": 88.918,
+      "actual": 100.654455
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T17:00:00Z",
+      "forecast": 87.967,
+      "actual": 102.970012
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T18:00:00Z",
+      "forecast": 87.265,
+      "actual": 110.884896
+    },
+    {
+      "model": "molino",
+      "target_utc": "2026-07-15T19:00:00Z",
+      "forecast": 87.358,
+      "actual": 102.311592
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T00:00:00Z",
+      "forecast": 145.58,
+      "actual": 123.2351364
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T01:00:00Z",
+      "forecast": 144.464,
+      "actual": 143.4157251
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T02:00:00Z",
+      "forecast": 143.983,
+      "actual": 142.7227953
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T03:00:00Z",
+      "forecast": 142.893,
+      "actual": 131.829273
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T04:00:00Z",
+      "forecast": 142.343,
+      "actual": 130.0200753
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T06:00:00Z",
+      "forecast": 142.814,
+      "actual": 100.411022
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T07:00:00Z",
+      "forecast": 142.767,
+      "actual": 87.9318029
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T08:00:00Z",
+      "forecast": 142.387,
+      "actual": 78.9818725
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T09:00:00Z",
+      "forecast": 141.667,
+      "actual": 79.2895401
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T10:00:00Z",
+      "forecast": 140.696,
+      "actual": 73.8827508
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T11:00:00Z",
+      "forecast": 139.674,
+      "actual": 79.3012822
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T12:00:00Z",
+      "forecast": 138.75,
+      "actual": 71.7467502
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T13:00:00Z",
+      "forecast": 137.901,
+      "actual": 79.2379378
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T14:00:00Z",
+      "forecast": 137.128,
+      "actual": 89.7960915
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T15:00:00Z",
+      "forecast": 136.671,
+      "actual": 109.0718505
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T16:00:00Z",
+      "forecast": 136.882,
+      "actual": 125.3433389
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T17:00:00Z",
+      "forecast": 137.765,
+      "actual": 144.6659303
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T18:00:00Z",
+      "forecast": 138.754,
+      "actual": 152.8655845
+    },
+    {
+      "model": "sopladora",
+      "target_utc": "2026-07-15T19:00:00Z",
+      "forecast": 139.198,
+      "actual": 160.8765942
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T00:00:00Z",
+      "forecast": 3.275,
+      "actual": 26.1001278
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T01:00:00Z",
+      "forecast": 3.294,
+      "actual": 25.6146944
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T02:00:00Z",
+      "forecast": 3.298,
+      "actual": 25.6986963
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T03:00:00Z",
+      "forecast": 3.368,
+      "actual": 25.7906333
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T04:00:00Z",
+      "forecast": 3.517,
+      "actual": 28.0579926
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T06:00:00Z",
+      "forecast": 3.78,
+      "actual": 31.2153833
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T07:00:00Z",
+      "forecast": 3.855,
+      "actual": 34.9533796
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T08:00:00Z",
+      "forecast": 3.912,
+      "actual": 37.2627018
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T09:00:00Z",
+      "forecast": 3.944,
+      "actual": 40.9704926
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T10:00:00Z",
+      "forecast": 3.932,
+      "actual": 42.5187556
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T11:00:00Z",
+      "forecast": 3.894,
+      "actual": 44.5134297
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T12:00:00Z",
+      "forecast": 3.834,
+      "actual": 44.8887185
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T13:00:00Z",
+      "forecast": 3.741,
+      "actual": 44.7115944
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T14:00:00Z",
+      "forecast": 3.654,
+      "actual": 44.0590611
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T15:00:00Z",
+      "forecast": 3.574,
+      "actual": 43.2302537
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T16:00:00Z",
+      "forecast": 3.494,
+      "actual": 41.1262111
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T17:00:00Z",
+      "forecast": 3.432,
+      "actual": 40.0109593
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T18:00:00Z",
+      "forecast": 3.385,
+      "actual": 38.3993482
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T19:00:00Z",
+      "forecast": 3.34,
+      "actual": 37.9444593
+    },
+    {
+      "model": "minas_sf",
+      "target_utc": "2026-07-15T20:00:00Z",
+      "forecast": 3.311,
+      "actual": 37.04555
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T00:00:00Z",
+      "forecast": 95.052,
+      "actual": 100.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T01:00:00Z",
+      "forecast": 92.487,
+      "actual": 98.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T02:00:00Z",
+      "forecast": 89.9,
+      "actual": 100.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T03:00:00Z",
+      "forecast": 86.774,
+      "actual": 98.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T04:00:00Z",
+      "forecast": 84.368,
+      "actual": 98.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T06:00:00Z",
+      "forecast": 83.179,
+      "actual": 90.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T07:00:00Z",
+      "forecast": 83.56,
+      "actual": 90.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T08:00:00Z",
+      "forecast": 84.511,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T09:00:00Z",
+      "forecast": 85.901,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T10:00:00Z",
+      "forecast": 87.137,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T11:00:00Z",
+      "forecast": 87.82,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T12:00:00Z",
+      "forecast": 88.012,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T13:00:00Z",
+      "forecast": 87.758,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T14:00:00Z",
+      "forecast": 87.746,
+      "actual": 96.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T15:00:00Z",
+      "forecast": 87.61,
+      "actual": 94.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T16:00:00Z",
+      "forecast": 87.348,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T17:00:00Z",
+      "forecast": 86.948,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T18:00:00Z",
+      "forecast": 86.483,
+      "actual": 96.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T19:00:00Z",
+      "forecast": 86.456,
+      "actual": 95.0
+    },
+    {
+      "model": "agoyan",
+      "target_utc": "2026-07-15T20:00:00Z",
+      "forecast": 86.846,
+      "actual": 95.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T00:00:00Z",
+      "forecast": 312.93,
+      "actual": 389.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T01:00:00Z",
+      "forecast": 317.796,
+      "actual": 379.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T02:00:00Z",
+      "forecast": 322.77,
+      "actual": 372.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T03:00:00Z",
+      "forecast": 327.65,
+      "actual": 372.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T04:00:00Z",
+      "forecast": 332.836,
+      "actual": 372.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T06:00:00Z",
+      "forecast": 342.521,
+      "actual": 345.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T07:00:00Z",
+      "forecast": 346.622,
+      "actual": 339.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T08:00:00Z",
+      "forecast": 349.808,
+      "actual": 336.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T09:00:00Z",
+      "forecast": 352.236,
+      "actual": 332.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T10:00:00Z",
+      "forecast": 354.057,
+      "actual": 314.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T11:00:00Z",
+      "forecast": 355.055,
+      "actual": 314.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T12:00:00Z",
+      "forecast": 355.323,
+      "actual": 312.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T13:00:00Z",
+      "forecast": 355.049,
+      "actual": 312.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T14:00:00Z",
+      "forecast": 354.234,
+      "actual": 312.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T15:00:00Z",
+      "forecast": 352.906,
+      "actual": 306.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T16:00:00Z",
+      "forecast": 351.598,
+      "actual": 309.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T17:00:00Z",
+      "forecast": 350.32,
+      "actual": 309.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T18:00:00Z",
+      "forecast": 347.908,
+      "actual": 303.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T19:00:00Z",
+      "forecast": 346.476,
+      "actual": 303.0
+    },
+    {
+      "model": "ccs_reference",
+      "target_utc": "2026-07-15T20:00:00Z",
+      "forecast": 344.166,
+      "actual": 303.0
+    }
+  ]
+}
