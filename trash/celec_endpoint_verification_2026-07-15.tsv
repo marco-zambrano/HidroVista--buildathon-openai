@@ -1,0 +1,27 @@
+tipo	central	campo	endpoint	http	count	primero	ultimo
+energia	Mazar	MWh	mazEnerDia	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Mazar	MWh	mazEnerAnios	200	17	2010-01-01T05:00:00Z	2026-01-01T05:00:00Z
+telemetria	Mazar	unidades	pointValues?mrid=30503	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Mazar	caudal_m3_s	pointValues?mrid=30538	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Mazar	cota_msnm	pointValues?mrid=30031	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Paute-Molino	MWh	molEnerDia	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Paute-Molino	MWh	molEnerAnios	200	44	1983-01-01T05:00:00Z	2026-01-01T05:00:00Z
+telemetria	Paute-Molino	unidades	pointValues?mrid=44822	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Paute-Molino	caudal_m3_s	pointValues?mrid=24811	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Paute-Molino	cota_msnm	pointValues?mrid=24019	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Sopladora	MWh	sopEnerDia	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Sopladora	MWh	sopEnerAnios	200	11	2016-01-01T05:00:00Z	2026-01-01T05:00:00Z
+telemetria	Sopladora	unidades	pointValues?mrid=90503	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Sopladora	caudal_m3_s	pointValues?mrid=90537	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Sopladora	cota_msnm	pointValues?mrid=90919	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Minas San Francisco	MWh	msfEnerDia	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Minas San Francisco	MWh	msfEnerAnios	200	9	2018-01-01T05:00:00Z	2026-01-01T05:00:00Z
+telemetria	Minas San Francisco	unidades	pointValues?mrid=650503	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Minas San Francisco	caudal_m3_s	pointValues?mrid=650538	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Minas San Francisco	cota_msnm	pointValues?mrid=650919	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Agoyán	MWh	agoEnerDia	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Agoyán	MWh	agoEnerAnios	200	11	2016-01-01T05:00:00Z	2026-01-01T05:00:00Z
+telemetria	Agoyán	unidades	pointValues?mrid=140503	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Agoyán	caudal_m3_s	pointValues?mrid=140537	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+telemetria	Agoyán	cota_msnm	pointValues?mrid=140031	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
+energia	Manduriacu	MWh	manEnerDia	200	24	2026-07-15T06:00:00Z	2026-07-16T05:00:00Z
