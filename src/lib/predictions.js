@@ -31,6 +31,27 @@ export function parseGeoglowsCsv(text) {
   })
 }
 
+export function parseGeoglowsScenarios(text) {
+  const [headers = [], ...rows] = csvRows(text)
+  const columns = Object.fromEntries(headers.map((header, index) => [header.trim().toLowerCase(), index]))
+  const time = columns.datetime ?? columns.date
+  if (time === undefined) throw new Error('Formato de pronóstico GEOGLOWS no reconocido')
+  const point = (row, column) => {
+    const value = Number(row[columns[column]])
+    if (!row[time] || columns[column] === undefined || !Number.isFinite(value)) return null
+    const rawTime = row[time].trim()
+    return { at: /(?:Z|[+-]\d\d:\d\d)$/.test(rawTime) ? rawTime : `${rawTime.replace(' ', 'T')}Z`, value }
+  }
+  const scenarios = { p10: [], p25: [], p50: [], p75: [], p90: [] }
+  rows.forEach((row) => {
+    const median = point(row, 'high_res') || point(row, 'flow_avg')
+    const entries = { p10: point(row, 'flow_min'), p25: point(row, 'flow_25'), p50: median, p75: point(row, 'flow_75'), p90: point(row, 'flow_max') }
+    Object.entries(entries).forEach(([key, value]) => { if (value) scenarios[key].push(value) })
+  })
+  if (!scenarios.p50.length) throw new Error('GEOGLOWS no publicó una trayectoria central')
+  return scenarios
+}
+
 export async function loadGeoglowsForecast(plantId, date, signal) {
   const source = forecastSources[plantId]
   if (!source) return { source: null, points: [], reason: 'No hay un modelo GEOGLOWS documentado para esta central.' }
@@ -39,7 +60,8 @@ export async function loadGeoglowsForecast(plantId, date, signal) {
   url.searchParams.set('date', date)
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error(`GEOGLOWS respondió ${response.status}`)
-  return { source: source.label, points: parseGeoglowsCsv(await response.text()), reason: null }
+  const scenarios = parseGeoglowsScenarios(await response.text())
+  return { source: source.label, points: scenarios.p50, scenarios, reason: null }
 }
 
 function utcHour(value) {

@@ -1,11 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { latestValue, loadOverview, loadPlantTelemetry, periods, sumSeries } from './lib/celec'
+import { latestValue, loadOverview, loadPlantHistory, loadPlantTelemetry, periods, sumSeries } from './lib/celec'
 import { loadCcsEquationForecast, loadGeoglowsForecast } from './lib/predictions'
+import { buildOperationalAdvice } from './lib/advisor'
+import { loadNationalDemand } from './lib/demand'
 
 const initialForm = { email: '', password: '' }
 const formatNumber = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 })
 const energyForPeriod = (series, period) => period === 'history' ? (latestValue(series) || 0) : sumSeries(series)
+const designs = [
+  { id: 'editorial', label: 'Editorial pública' },
+  { id: 'civic', label: 'Boletín cívico' },
+  { id: 'territory', label: 'Mapa de cuencas' },
+  { id: 'console', label: 'Sala operativa' },
+  { id: 'bento', label: 'Bento tecnológico' }
+]
 
 function ecuadorDate() {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts()
@@ -20,6 +29,7 @@ export default function App() {
   const [loading, setLoading] = useState(isSupabaseConfigured)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState(null)
+  const [design, setDesign] = useState('editorial')
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -41,22 +51,43 @@ export default function App() {
     setForm(initialForm)
   }
 
-  if (!isSupabaseConfigured) return <ConfigurationNotice />
-  if (loading) return <main className="page"><p className="loading">Comprobando sesión…</p></main>
-  if (session) return <HydroDashboard session={session} onSignOut={async () => { setSubmitting(true); await supabase.auth.signOut(); setSubmitting(false) }} signingOut={submitting} />
+  if (!isSupabaseConfigured) return <ConfigurationNotice design={design} onDesign={setDesign} />
+  if (loading) return <main className={`page design-${design}`}><DesignPicker value={design} onChange={setDesign} /><p className="loading">Comprobando sesión…</p></main>
+  if (session) return <HydroDashboard design={design} onDesign={setDesign} session={session} onSignOut={async () => { setSubmitting(true); await supabase.auth.signOut(); setSubmitting(false) }} signingOut={submitting} />
 
   const isLogin = mode === 'login'
-  return <main className="page"><section className="card">
-    <span className="eyebrow">Monitor hidroeléctrico</span><h1>{isLogin ? 'Bienvenido de vuelta' : 'Crea tu cuenta'}</h1>
-    <p className="intro">{isLogin ? 'Inicia sesión para consultar el estado de las centrales.' : 'Regístrate con tu correo electrónico.'}</p>
+  return <main className={`page design-${design}`}><DesignPicker value={design} onChange={setDesign} /><section className="card landing-card">
+    <div className="landing-identity"><EcuadorPowerMark /><div><span className="eyebrow">Ecuador · datos públicos</span><h1>Información hidroeléctrica <em>del país.</em></h1></div></div>
+    <p className="intro">Producción, caudal, embalses y escenarios de las centrales hidroeléctricas del Ecuador.</p><p className="auth-prompt">{isLogin ? 'Inicia sesión para explorar la red.' : 'Crea tu cuenta para explorar la red.'}</p>
     <div className="tabs" role="tablist" aria-label="Autenticación"><button className={isLogin ? 'tab active' : 'tab'} onClick={() => { setMode('login'); setMessage(null) }} type="button">Iniciar sesión</button><button className={!isLogin ? 'tab active' : 'tab'} onClick={() => { setMode('register'); setMessage(null) }} type="button">Crear cuenta</button></div>
     <form onSubmit={handleSubmit}><label htmlFor="email">Correo electrónico</label><input id="email" type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required placeholder="tu@correo.com" /><label htmlFor="password">Contraseña</label><input id="password" type="password" autoComplete={isLogin ? 'current-password' : 'new-password'} minLength="6" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required placeholder="Mínimo 6 caracteres" />{message && <p className={`message ${message.type}`} role="status">{message.text}</p>}<button className="button" type="submit" disabled={submitting}>{submitting ? 'Un momento…' : isLogin ? 'Iniciar sesión' : 'Crear cuenta'}</button></form>
   </section></main>
 }
 
-function HydroDashboard({ session, onSignOut, signingOut }) {
+function EcuadorPowerMark() { return <svg className="ecuador-mark" viewBox="0 0 80 100" role="img" aria-label="Ecuador con símbolo de electricidad"><path d="M35 4 49 8l5 11 10 7-2 12 8 9-6 9 3 13-9 7-1 13-10 5-8 8-9-8-12-2-4-13-8-9 4-14-4-12 9-9 2-13 12-4Z" /><path className="bolt" d="m43 22-17 29h12l-5 26 20-33H41Z" /></svg> }
+
+function HangingBulb() {
+  const bulb = useRef(null)
+  useEffect(() => {
+    let angle = 13; let velocity = 0; let previousScroll = window.scrollY; let frame
+    const tick = () => {
+      const scroll = window.scrollY; const impulse = scroll - previousScroll
+      previousScroll = scroll
+      velocity += (-angle * .035) + (impulse * .012)
+      velocity *= .942; angle += velocity
+      if (bulb.current) bulb.current.style.setProperty('--swing', `${Math.max(-17, Math.min(17, angle))}deg`)
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return <div className="hanging-bulb" ref={bulb} aria-hidden="true"><span className="bulb-cord" /><span className="bulb-glow" /><span className="bulb-glass"><i>ϟ</i></span></div>
+}
+
+function HydroDashboard({ design, onDesign, session, onSignOut, signingOut }) {
   const [date, setDate] = useState(ecuadorDate)
   const [period, setPeriod] = useState('day')
+  const [view, setView] = useState('live')
   const [data, setData] = useState({ readings: [], failures: 0 })
   const [status, setStatus] = useState('loading')
   const [selectedId, setSelectedId] = useState(null)
@@ -67,6 +98,10 @@ function HydroDashboard({ session, onSignOut, signingOut }) {
   const [forecast, setForecast] = useState(null)
   const [ccsForecast, setCcsForecast] = useState(null)
   const [forecastStatus, setForecastStatus] = useState('idle')
+  const [history, setHistory] = useState({ energy: [], flow: [] })
+  const [historyStatus, setHistoryStatus] = useState('idle')
+  const [nationalDemand, setNationalDemand] = useState(null)
+  const [demandStatus, setDemandStatus] = useState('idle')
   const queryDate = period === 'month' ? `${date.slice(0, 7)}-01` : period === 'year' ? `${date.slice(0, 4)}-01-01` : date
 
   useEffect(() => {
@@ -89,38 +124,84 @@ function HydroDashboard({ session, onSignOut, signingOut }) {
     Promise.all([loadGeoglowsForecast(selected.id, ecuadorDate(), controller.signal), ccsModel]).then(([nextForecast, nextCcs]) => { setForecast(nextForecast); setCcsForecast(nextCcs); setForecastStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setForecastStatus('error') })
     return () => controller.abort()
   }, [selected?.id, refreshKey])
+  useEffect(() => {
+    if (view !== 'history' || !selected) return undefined
+    const controller = new AbortController(); setHistoryStatus('loading')
+    loadPlantHistory(selected, date, 6, controller.signal).then((result) => { setHistory(result); setHistoryStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setHistoryStatus('error') })
+    return () => controller.abort()
+  }, [view, selected?.id, date, refreshKey])
+  useEffect(() => {
+    if (view !== 'demand') return undefined
+    const controller = new AbortController(); setDemandStatus('loading')
+    loadNationalDemand(controller.signal).then((result) => { setNationalDemand(result); setDemandStatus('ready') }).catch((error) => { if (error.name !== 'AbortError') setDemandStatus('error') })
+    return () => controller.abort()
+  }, [view, refreshKey])
   const totalEnergy = useMemo(() => data.readings.reduce((sum, plant) => sum + energyForPeriod(plant.energy, period), 0), [data, period])
   const displayPlant = selected ? { ...selected, ...telemetry } : null
+  const selectView = (nextView) => {
+    setView(nextView)
+    if (nextView === 'live') { setDate(ecuadorDate()); setPeriod('day') }
+    if (nextView === 'history') setPeriod('month')
+    if (nextView === 'predictions') { setDate(ecuadorDate()); setPeriod('day') }
+  }
 
-  return <main className="dashboard">
-    <header className="topbar"><div className="brand"><span className="brand-mark">≈</span><div><span className="eyebrow">Ecuador · información operativa</span><strong>HidroVista</strong></div></div><div className="account"><span>{session.user.email}</span><button className="text-button" onClick={onSignOut} disabled={signingOut}>{signingOut ? 'Saliendo…' : 'Cerrar sesión'}</button></div></header>
-    <section className="hero"><div><p className="eyebrow">Red hidroeléctrica CELEC</p><h1>El pulso del agua,<br /><em>en cada período.</em></h1><p>Consulta lecturas horarias, promedios mensuales, anuales e históricos sin pedir más datos de los necesarios.</p></div><div className="date-control"><label htmlFor="report-date">Período de consulta</label><div className="period-tabs">{Object.entries(periods).map(([key, item]) => <button key={key} className={period === key ? 'active' : ''} onClick={() => setPeriod(key)}>{item.label}</button>)}</div>{period !== 'history' && <input id="report-date" type={period === 'month' ? 'month' : period === 'year' ? 'number' : 'date'} min={period === 'year' ? '1983' : undefined} max={period === 'year' ? ecuadorDate().slice(0, 4) : period === 'month' ? ecuadorDate().slice(0, 7) : ecuadorDate()} value={period === 'month' ? date.slice(0, 7) : period === 'year' ? date.slice(0, 4) : date} onChange={(event) => setDate(period === 'month' ? `${event.target.value}-01` : period === 'year' ? `${event.target.value}-01-01` : event.target.value)} />}{period === 'history' && <span>Serie anual disponible desde 1983 según central</span>}<span>{periods[period].telemetry} · horario Ecuador continental</span></div></section>
-    <section className="source-line"><span className={`status-dot ${status}`} />{status === 'loading' ? 'Consultando el resumen de generación de CELEC…' : status === 'error' ? 'No fue posible consultar CELEC. Intenta actualizar.' : `Resumen CELEC · ${data.readings.length} de 7 centrales con lectura`}{data.failures > 0 && ` · ${data.failures} sin respuesta`}<button className="refresh" onClick={() => setRefreshKey((value) => value + 1)}>Actualizar</button></section>
-    <section className="summary-grid"><Summary label="Energía del período" value={totalEnergy} unit={periods[period].unit} note={`Agregado de ${periods[period].label.toLowerCase()}`} /><Summary label="Telemetría detallada" value={selected ? 1 : 0} unit="central" note={telemetryStatus === 'loading' ? 'Consultando central seleccionada' : selected?.name || 'Sin selección'} /><Summary label="Centrales visibles" value={data.readings.length} unit="de 7" note="Operación CELEC" /></section>
+  return <main className={`dashboard design-${design}`}>
+    <header className="topbar"><div className="brand"><span className="brand-mark">≈</span><div><span className="eyebrow">Ecuador · información operativa</span><strong>HidroVista</strong></div></div><div className="account"><DesignPicker value={design} onChange={onDesign} compact /><span>{session.user.email}</span><button className="text-button" onClick={onSignOut} disabled={signingOut}>{signingOut ? 'Saliendo…' : 'Cerrar sesión'}</button></div></header>
+    <section className="hero"><div><p className="eyebrow">Red hidroeléctrica CELEC</p><div className="hero-title"><h1>El pulso del agua,<br /><em>en cada período.</em></h1><HangingBulb /></div><p>Consulta lecturas horarias, promedios mensuales, anuales e históricos sin pedir más datos de los necesarios.</p></div><div className="date-control">{view === 'live' ? <><label>Producción en vivo</label><strong>Hoy, desde medianoche</strong><span>Lecturas horarias · Ecuador continental</span></> : view === 'demand' ? <><label>Demanda nacional</label><strong>Fuente CENACE</strong><span>SCADA preliminar · actualización cada 30 minutos</span></> : view === 'history' ? <><label htmlFor="report-date">Mes final del historial</label><input id="report-date" type="month" max={ecuadorDate().slice(0, 7)} value={date.slice(0, 7)} onChange={(event) => setDate(`${event.target.value}-01`)} /><span>Ventana de seis meses · generación y caudal</span></> : <><label>Escenarios de caudal</label><strong>Próximas 24 horas</strong><span>Observado CELEC + percentiles GEOGLOWS</span></>}</div></section>
+    <nav className="view-tabs" aria-label="Secciones del visualizador"><button className={view === 'live' ? 'active' : ''} onClick={() => selectView('live')}>Producción en vivo</button><button className={view === 'history' ? 'active' : ''} onClick={() => selectView('history')}>Historial</button><button className={view === 'predictions' ? 'active' : ''} onClick={() => selectView('predictions')}>Modelos y agente</button><button className={view === 'demand' ? 'active' : ''} onClick={() => selectView('demand')}>Demanda nacional</button><button className={view === 'sources' ? 'active' : ''} onClick={() => selectView('sources')}>Datos y fuentes</button></nav>
+    {view === 'sources' ? <SourcesPanel /> : view === 'demand' ? <DemandPanel demand={nationalDemand} status={demandStatus} /> : <><section className="source-line"><span className={`status-dot ${status}`} />{status === 'loading' ? 'Consultando el resumen de generación de CELEC…' : status === 'error' ? 'No fue posible consultar CELEC. Intenta actualizar.' : `Resumen CELEC · ${data.readings.length} de 7 centrales con lectura`}{data.failures > 0 && ` · ${data.failures} sin respuesta`}<button className="refresh" onClick={() => setRefreshKey((value) => value + 1)}>Actualizar</button></section>
+    {view !== 'predictions' && <section className="summary-grid"><Summary label={view === 'history' ? 'Energía histórica' : 'Energía del período'} value={totalEnergy} unit={periods[period].unit} note={`Agregado de ${periods[period].label.toLowerCase()}`} /><Summary label="Telemetría detallada" value={selected ? 1 : 0} unit="central" note={telemetryStatus === 'loading' ? 'Consultando central seleccionada' : selected?.name || 'Sin selección'} /><Summary label="Centrales visibles" value={data.readings.length} unit="de 7" note="Operación CELEC" /></section>}
     {status === 'error' ? <section className="empty-state"><h2>No pudimos cargar los datos</h2><p>Verifica tu conexión e inténtalo de nuevo. La fuente se consulta directamente desde tu navegador.</p></section> : <section className="content-grid">
       <div className="plant-panel"><div className="section-heading"><div><p className="eyebrow">Centrales</p><h2>Estado de generación</h2></div><span>Selecciona una central</span></div><div className="plant-list">{data.readings.map((plant) => <button key={plant.id} className={`plant-row ${selected?.id === plant.id ? 'selected' : ''}`} onClick={() => setSelectedId(plant.id)}><span className="plant-color" style={{ background: plant.color }} /><span className="plant-name"><strong>{plant.name}</strong><small>{plant.river}</small></span><span className="plant-energy">{formatNumber.format(energyForPeriod(plant.energy, period))}<small>MWh</small></span><span className="chevron">›</span></button>)}</div></div>
-      <div className="detail-panel">{displayPlant ? <PlantDetail plant={displayPlant} metric={metric} onMetric={setMetric} date={queryDate} period={period} loading={telemetryStatus === 'loading'} forecast={forecast} ccsForecast={ccsForecast} forecastStatus={forecastStatus} /> : <div className="chart-loading">{status === 'loading' ? 'Cargando lecturas…' : 'No hay datos para la fecha seleccionada.'}</div>}</div>
-    </section>}
-    <footer>Fuente primaria: CELEC · Valores obtenidos desde endpoints públicos JSON. CENACE publica un tablero HTML de contexto nacional, no una API consultable por central.</footer>
+      <div className="detail-panel">{displayPlant ? view === 'predictions' ? <PredictionWorkbench plant={displayPlant} forecast={forecast} ccsForecast={ccsForecast} status={forecastStatus} /> : view === 'history' ? <HistoryDetail plant={displayPlant} history={history} status={historyStatus} /> : <PlantDetail plant={displayPlant} metric={metric} onMetric={setMetric} date={queryDate} period={period} loading={telemetryStatus === 'loading'} /> : <div className="chart-loading">{status === 'loading' ? 'Cargando lecturas…' : 'No hay datos para la fecha seleccionada.'}</div>}</div>
+    </section>}</>}
+    <footer>Fuentes: CELEC · endpoints públicos JSON; CENACE · demanda nacional desde su tablero operativo, consultada mediante proxy de la aplicación.</footer>
   </main>
 }
 
 function Summary({ label, value, unit, note }) { return <article className="summary-card"><span>{label}</span><strong>{formatNumber.format(value)} <small>{unit}</small></strong><p>{note}</p></article> }
 
-function PlantDetail({ plant, metric, onMetric, date, period, loading, forecast, ccsForecast, forecastStatus }) {
+function PlantDetail({ plant, metric, onMetric, date, period, loading }) {
   const metrics = { energy: { label: `Producción ${periods[period].telemetry}`, unit: periods[period].unit, series: plant.energy || [] }, flow: { label: 'Caudal', unit: 'm³/s', series: plant.flow || [] }, level: { label: 'Cota del embalse', unit: 'm s. n. m.', series: plant.level || [] } }
   const current = metrics[metric]
-  return <><div className="detail-head"><div><p className="eyebrow">{plant.river}</p><h2>{plant.name}</h2><span>{period === 'history' ? 'Último año de la serie histórica' : new Intl.DateTimeFormat('es-EC', { dateStyle: 'full', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))}</span></div><span className="plant-orb" style={{ background: plant.color }} /></div><div className="reading-grid"><Reading label="Energía del período" value={energyForPeriod(plant.energy, period)} unit={periods[period].unit} /><Reading label="Unidades activas" value={latestValue(plant.units)} unit="turbinas" /><Reading label="Caudal" value={latestValue(plant.flow)} unit="m³/s" /><Reading label="Cota" value={latestValue(plant.level)} unit="m s. n. m." /></div><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">{loading ? 'Actualizando telemetría' : `Serie ${periods[period].telemetry}`}</p><h3>{current.label}</h3></div><div className="metric-tabs">{Object.entries(metrics).map(([key, item]) => <button key={key} className={metric === key ? 'active' : ''} onClick={() => onMetric(key)}>{item.label.split(' ')[0]}</button>)}</div></div><LineChart series={current.series} color={plant.color} unit={current.unit} /></div><PredictionPanel plant={plant} forecast={forecast} ccsForecast={ccsForecast} status={forecastStatus} /></>
+  return <><div className="detail-head"><div><p className="eyebrow">{plant.river}</p><h2>{plant.name}</h2><span>{period === 'history' ? 'Último año de la serie histórica' : new Intl.DateTimeFormat('es-EC', { dateStyle: 'full', timeZone: 'America/Guayaquil' }).format(new Date(`${date}T12:00:00Z`))}</span></div><span className="plant-orb" style={{ background: plant.color }} /></div><div className="reading-grid"><Reading label="Energía del período" value={energyForPeriod(plant.energy, period)} unit={periods[period].unit} /><Reading label="Unidades activas" value={latestValue(plant.units)} unit="turbinas" /><Reading label="Caudal" value={latestValue(plant.flow)} unit="m³/s" /><Reading label="Cota" value={latestValue(plant.level)} unit="m s. n. m." /></div><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">{loading ? 'Actualizando telemetría' : `Serie ${periods[period].telemetry}`}</p><h3>{current.label}</h3></div><div className="metric-tabs">{Object.entries(metrics).map(([key, item]) => <button key={key} className={metric === key ? 'active' : ''} onClick={() => onMetric(key)}>{item.label.split(' ')[0]}</button>)}</div></div><LineChart series={current.series} color={plant.color} unit={current.unit} /></div></>
 }
 
 function Reading({ label, value, unit }) { return <div className="reading"><span>{label}</span><strong>{value === null || value === undefined ? '—' : formatNumber.format(value)}</strong><small>{unit}</small></div> }
 
-function LineChart({ series, color, unit }) {
+function LineChart({ series, color, unit, axis = 'time' }) {
   if (!series.length) return <div className="chart-loading">No hay muestras publicadas para esta serie.</div>
   const values = series.map((item) => item.value); const low = Math.min(...values); const high = Math.max(...values); const range = high - low || 1
   const points = series.map((item, index) => `${(index / Math.max(series.length - 1, 1)) * 100},${88 - ((item.value - low) / range) * 70}`).join(' ')
   const latest = series[series.length - 1]
-  return <div className="chart"><div className="chart-value"><strong>{formatNumber.format(latest.value)}</strong><span>{unit} · última lectura</span></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={`Gráfico de ${unit}`} role="img"><line x1="0" y1="18" x2="100" y2="18" /><line x1="0" y1="53" x2="100" y2="53" /><line x1="0" y1="88" x2="100" y2="88" /><polyline points={points} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg><div className="chart-axis"><span>{new Date(series[0].at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' })}</span><span>{new Date(latest.at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' })}</span></div></div>
+  const label = (item) => axis === 'month' ? new Intl.DateTimeFormat('es-EC', { month: 'short', year: 'numeric', timeZone: 'America/Guayaquil' }).format(new Date(`${item.at}T12:00:00Z`)) : new Date(item.at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' })
+  return <div className="chart"><div className="chart-value"><strong>{formatNumber.format(latest.value)}</strong><span>{unit} · última lectura</span></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={`Gráfico de ${unit}`} role="img"><line x1="0" y1="18" x2="100" y2="18" /><line x1="0" y1="53" x2="100" y2="53" /><line x1="0" y1="88" x2="100" y2="88" /><polyline points={points} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg><div className="chart-axis"><span>{label(series[0])}</span><span>{label(latest)}</span></div></div>
+}
+
+function HistoryDetail({ plant, history, status }) {
+  return <><div className="detail-head"><div><p className="eyebrow">Ventana histórica</p><h2>{plant.name}</h2><span>Seis meses hasta el mes seleccionado · datos publicados por CELEC</span></div><span className="plant-orb" style={{ background: plant.color }} /></div>{status === 'loading' ? <div className="chart-loading">Cargando seis meses de generación y caudal…</div> : status === 'error' ? <div className="chart-loading">No se pudo cargar el historial de CELEC.</div> : <div className="history-stack"><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">Generación</p><h3>Historial mensual</h3></div><span className="chart-note">MWh acumulados</span></div><LineChart series={history.energy} color={plant.color} unit="MWh" axis="month" /></div><div className="chart-card"><div className="chart-heading"><div><p className="eyebrow">Caudal</p><h3>Historial mensual</h3></div><span className="chart-note">Promedio publicado</span></div>{history.flow.length ? <LineChart series={history.flow} color={plant.color} unit="m³/s" axis="month" /> : <p className="history-empty">CELEC no publicó muestras de caudal mensual para esta central y ventana. No se estiman valores faltantes.</p>}</div></div>}</>
+}
+
+function ForecastChart({ observed = [], forecast, color }) {
+  const now = Date.now()
+  const chronologic = (series) => [...series].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+  const future = chronologic((forecast?.scenarios?.p50 || forecast?.points || []).filter((point) => new Date(point.at).getTime() >= now)).slice(0, 24)
+  const scenarios = forecast?.scenarios || { p10: [], p25: [], p50: future, p75: [], p90: [] }
+  const selectFuture = (series) => chronologic(series.filter((point) => new Date(point.at).getTime() >= now)).slice(0, future.length)
+  const p10 = selectFuture(scenarios.p10); const p25 = selectFuture(scenarios.p25); const p50 = selectFuture(scenarios.p50); const p75 = selectFuture(scenarios.p75); const p90 = selectFuture(scenarios.p90)
+  if (!future.length) return <p className="history-empty">No hay puntos futuros publicados por el modelo.</p>
+  const actual = chronologic(observed.filter((point) => new Date(point.at).getTime() <= now)).slice(-24)
+  const allSeries = [actual, p10, p25, p50, p75, p90].flat()
+  const values = allSeries.map((point) => point.value).filter(Number.isFinite); const low = Math.min(...values); const high = Math.max(...values); const range = high - low || 1
+  const first = actual[0] || future[0]; const last = future.at(-1); const start = new Date(first.at).getTime(); const end = Math.max(new Date(last.at).getTime(), start + 1)
+  const coordinate = (point) => `${Math.max(0, Math.min(100, ((new Date(point.at).getTime() - start) / (end - start)) * 100))},${Math.max(8, Math.min(96, 88 - ((point.value - low) / range) * 70))}`
+  const points = (series) => series.map(coordinate).join(' ')
+  const byTime = (series) => new Map(series.map((point) => [point.at, point]))
+  const lowBand = byTime(p10); const highBand = byTime(p90)
+  const matched = p50.filter((point) => lowBand.has(point.at) && highBand.has(point.at))
+  const band = matched.length > 1 ? `${matched.map((point) => coordinate(highBand.get(point.at))).join(' ')} ${[...matched].reverse().map((point) => coordinate(lowBand.get(point.at))).join(' ')}` : ''
+  const label = (point) => new Date(point.at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' })
+  return <div className="forecast-chart"><div className="forecast-legend"><span><i className="actual" />observado</span><span><i className="median" style={{ background: color }} />P50</span><span><i className="quartile" />P25–P75</span><span><i className="band" />P10–P90</span></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Escenarios de caudal observado y pronosticado"><line x1="0" y1="18" x2="100" y2="18" /><line x1="0" y1="53" x2="100" y2="53" /><line x1="0" y1="88" x2="100" y2="88" />{band && <polygon points={band} className="forecast-band" />}{p25.length > 1 && <polyline points={points(p25)} className="forecast-quartile" />}{p75.length > 1 && <polyline points={points(p75)} className="forecast-quartile" />}{actual.length > 1 && <polyline points={points(actual)} className="forecast-actual" />}{p50.length > 1 && <polyline points={points(p50)} fill="none" stroke={color} strokeWidth="2.2" vectorEffect="non-scaling-stroke" />}</svg><div className="chart-axis"><span>{label(first)}</span><span>ahora → {label(last)}</span></div></div>
 }
 
 function PredictionPanel({ plant, forecast, ccsForecast, status }) {
@@ -129,7 +210,42 @@ function PredictionPanel({ plant, forecast, ccsForecast, status }) {
   if (!forecast?.source) return <section className="prediction-panel"><p className="eyebrow">Predicción</p><h3>Sin modelo documentado</h3><p>{forecast?.reason || 'No hay un endpoint de predicción validado para esta central.'}</p></section>
   const future = forecast.points.filter((point) => new Date(point.at).getTime() >= Date.now()).slice(0, 24)
   const lead = future[0]
-  return <section className="prediction-panel"><div className="prediction-heading"><div><p className="eyebrow">Predicción de caudal</p><h3>Próximas horas</h3></div><span>Pronóstico · no telemetría</span></div>{lead ? <div className="prediction-main"><strong>{formatNumber.format(lead.value)}</strong><span>m³/s estimados</span><small>{new Date(lead.at).toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Guayaquil' })}</small></div> : <p>No hay puntos futuros publicados en la respuesta.</p>}{future.length > 1 && <LineChart series={future} color={plant.color} unit="m³/s" />}<p className="prediction-source">Fuente: {forecast.source}. GEOGLOWS se representa como tendencia y requiere validación contra CELEC.</p>{ccsForecast && <div className="ccs-model"><span>Modelo CCS validado · horizonte 3 h</span><strong>{formatNumber.format(ccsForecast.value)} m³/s</strong><small>Emitido {new Date(ccsForecast.issuedAt).toLocaleString('es-EC', { timeStyle: 'short', timeZone: 'America/Guayaquil' })} · objetivo {new Date(ccsForecast.targetAt).toLocaleTimeString('es-EC', { timeStyle: 'short', timeZone: 'America/Guayaquil' })}</small><p>219.53·H0719 + 115.85·H0728 − 7.86·M1124(t−9) + 42.80·M5247(t−6) + 0.50·M5124(t−6) − 47.79</p></div>}</section>
+  return <section className="prediction-panel"><div className="prediction-heading"><div><p className="eyebrow">Predicción de caudal</p><h3>Observado + escenarios futuros</h3></div><span>Pronóstico · no telemetría</span></div>{lead ? <div className="prediction-main"><strong>{formatNumber.format(lead.value)}</strong><span>m³/s estimados · P50</span><small>{new Date(lead.at).toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Guayaquil' })}</small></div> : <p>No hay puntos futuros publicados en la respuesta.</p>}<ForecastChart observed={Array.isArray(plant.flow) ? plant.flow : []} forecast={forecast} color={plant.color} /><p className="prediction-source">Fuente: {forecast.source}. La banda representa percentiles publicados por GEOGLOWS; requiere validación contra CELEC.</p>{ccsForecast && <div className="ccs-model"><span>Modelo CCS validado · horizonte 3 h</span><strong>{formatNumber.format(ccsForecast.value)} m³/s</strong><small>Emitido {new Date(ccsForecast.issuedAt).toLocaleString('es-EC', { timeStyle: 'short', timeZone: 'America/Guayaquil' })} · objetivo {new Date(ccsForecast.targetAt).toLocaleTimeString('es-EC', { timeStyle: 'short', timeZone: 'America/Guayaquil' })}</small><p>219.53·H0719 + 115.85·H0728 − 7.86·M1124(t−9) + 42.80·M5247(t−6) + 0.50·M5124(t−6) − 47.79</p></div>}</section>
 }
 
-function ConfigurationNotice() { return <main className="page"><section className="card configuration"><span className="eyebrow">Falta configuración</span><h1>Conecta Supabase</h1><p>Copia <code>.env.example</code> como <code>.env.local</code> y añade la URL y la clave publicable de tu proyecto.</p><p className="hint">Encuéntralas en Supabase Dashboard → Project Settings → API. No uses una clave <code>service_role</code> en esta app.</p></section></main> }
+function PredictionWorkbench({ plant, forecast, ccsForecast, status }) { const advice = buildOperationalAdvice({ plant, forecast, ccsForecast }); return <><div className="detail-head"><div><p className="eyebrow">Escenarios de caudal</p><h2>{plant.name}</h2><span>Pronóstico separado de la telemetría observada</span></div><span className="plant-orb" style={{ background: plant.color }} /></div><PredictionPanel plant={plant} forecast={forecast} ccsForecast={ccsForecast} status={status} /><OperationalAgent advice={advice} /></> }
+
+function SourcesPanel() { return <section className="sources-panel"><p className="eyebrow">Transparencia de datos</p><h2>Qué muestra cada fuente</h2><div><article><h3>CELEC</h3><p>Generación, unidades activas, caudal y cota por central a partir de sus endpoints públicos JSON.</p></article><article><h3>GEOGLOWS</h3><p>Escenario externo de caudal. Se presenta como pronóstico y no se mezcla con la lectura observada.</p></article><article><h3>Asesor operativo</h3><p>Reglas explicables con percentiles P10/P50/P90 y confianza. No emite órdenes de despacho.</p></article></div><p className="hint">Consulta el directorio <code>information/</code> del repositorio para endpoints, cobertura histórica y validación.</p></section> }
+
+const demandZones = [
+  { id: 'eme', label: 'EMELNORTE', value: 120, type: 'company', points: '98,16 135,8 154,34 137,61 103,54 89,35' },
+  { id: 'suc', label: 'CNEL SUCUMBÍOS', value: 110, type: 'cnel', points: '154,34 214,46 232,90 178,106 137,61' },
+  { id: 'esm', label: 'CNEL ESMERALDAS', value: 122, type: 'cnel', points: '61,68 89,35 103,54 89,92 54,105 42,88' },
+  { id: 'qui', label: 'E.E. QUITO', value: 591, type: 'company', points: '103,54 137,61 132,104 103,126 82,101 89,92' },
+  { id: 'man', label: 'CNEL MANABÍ', value: 473, type: 'cnel', points: '42,88 54,105 82,101 72,142 39,153 26,118' },
+  { id: 'sdo', label: 'CNEL SANTO DOMINGO', value: 155, type: 'cnel', points: '82,101 103,126 96,155 72,142' },
+  { id: 'amb', label: 'E.E. AMBATO', value: 105, type: 'company', points: '103,126 132,104 145,145 120,172 96,155' },
+  { id: 'lri', label: 'CNEL LOS RÍOS', value: 110, type: 'cnel', points: '39,153 72,142 96,155 86,198 51,207 33,181' },
+  { id: 'gye', label: 'CNEL GUAYAQUIL', value: 1260, type: 'cnel', points: '51,207 86,198 105,220 94,246 61,242 43,225' },
+  { id: 'glr', label: 'CNEL GUAYAS LOS RÍOS', value: 669, type: 'cnel', points: '86,198 120,172 143,205 130,241 105,220' },
+  { id: 'rsu', label: 'E.E. REGIONAL SUR', value: 162, type: 'company', points: '105,220 130,241 121,289 82,307 61,272 61,242 94,246' },
+  { id: 'oro', label: 'CNEL EL ORO', value: 331, type: 'cnel', points: '43,225 61,242 61,272 39,282 28,252' },
+]
+
+function DemandPanel({ demand, status }) {
+  const [selected, setSelected] = useState('gye')
+  const zone = demandZones.find((item) => item.id === selected) || demandZones[0]
+  const total = demand?.total || 0
+  return <section className="demand-panel"><div className="demand-header"><div><p className="eyebrow">CENACE · demanda tiempo real</p><h2>Demanda nacional por distribuidora</h2><p>{demand?.date || 'Consultando CENACE…'} · actualización de la fuente cada 30 minutos</p></div><span className={`demand-status ${demand?.live ? 'live' : ''}`}>{status === 'loading' ? 'actualizando' : demand?.live ? 'CENACE en vivo' : 'última instantánea'}</span></div>{!demand && status === 'loading' ? <div className="chart-loading">Consultando demanda nacional…</div> : <div className="demand-layout"><aside className="demand-summary"><DemandMetric label="Demanda total" value={total} tone="total" /><DemandMetric label="Anterior" value={demand?.previous || 0} tone="previous" /><DemandMetric label="Demanda CNEL" value={demand?.cnel || 0} tone="cnel" /><DemandMetric label="Empresas eléctricas" value={demand?.companies || 0} tone="companies" /></aside><div className="ecuador-selector"><div className="map-caption"><strong>Demandas SNI (MW)</strong><span>Selecciona un área</span></div><svg viewBox="0 0 255 320" role="img" aria-label="Mapa interactivo del Ecuador por área de distribución"><g className="galapagos"><circle cx="22" cy="40" r="4" /><circle cx="35" cy="50" r="3" /><circle cx="18" cy="58" r="2" /></g>{demandZones.map((item) => <g key={item.id} className={`demand-zone ${item.type} ${selected === item.id ? 'selected' : ''}`} role="button" tabIndex="0" aria-label={`${item.label}, ${item.value} MW`} onClick={() => setSelected(item.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') setSelected(item.id) }}><polygon points={item.points} /><text x={item.points.split(' ')[0].split(',')[0]} y={Number(item.points.split(' ')[0].split(',')[1]) + 14}>{item.value}</text></g>)}</svg><div className="zone-detail"><span className={zone.type}>{zone.type === 'cnel' ? 'CNEL' : 'Empresa eléctrica'}</span><strong>{zone.label}</strong><b>{formatNumber.format(zone.value)} MW</b><small>{total ? `${formatNumber.format(zone.value / total * 100)}% de la demanda nacional` : '—'}</small></div><div className="demand-key"><span><i className="cnel" />CNEL</span><span><i className="company" />Empresas eléctricas</span></div></div><div className="demand-bars"><h3>Distribuidoras con mayor demanda</h3>{[...demandZones].sort((a, b) => b.value - a.value).slice(0, 7).map((item) => <button key={item.id} className={selected === item.id ? 'selected' : ''} onClick={() => setSelected(item.id)}><span>{item.label}</span><i><b style={{ width: `${Math.max(8, item.value / 1260 * 100)}%` }} /></i><strong>{formatNumber.format(item.value)} MW</strong></button>)}<p>Datos preliminares de SCADA, sujetos a revisión y validación por CENACE.</p></div></div>}</section>
+}
+
+function DemandMetric({ label, value, tone }) { return <article className={`demand-metric ${tone}`}><span>{label}</span><strong>{formatNumber.format(value)} <small>MW</small></strong></article> }
+
+function OperationalAgent({ advice }) {
+  if (!advice.available) return <section className="agent-panel"><p className="eyebrow">Asesor operativo · MVP</p><h3>Sin recomendación todavía</h3><p>Falta un pronóstico de caudal para estimar un escenario de 3 horas.</p></section>
+  return <section className="agent-panel"><div className="agent-heading"><div><p className="eyebrow">Asesor operativo · MVP</p><h3>{advice.priority}</h3></div><span>{advice.confidence}% confianza</span></div><p className="agent-recommendation">{advice.recommendation}</p><div className="scenario-grid"><span><small>Peor caso P10</small><strong>{formatNumber.format(advice.p10)} m³/s</strong></span><span><small>Central P50</small><strong>{formatNumber.format(advice.p50)} m³/s</strong></span><span><small>Mejor caso P90</small><strong>{formatNumber.format(advice.p90)} m³/s</strong></span></div><p className="agent-meta">Horizonte {advice.horizon} · fuente: {advice.source}{advice.change !== null && ` · cambio estimado: ${advice.change > 0 ? '+' : ''}${advice.change}%`}</p><p className="agent-caveat">{advice.caveat}</p></section>
+}
+
+function DesignPicker({ value, onChange, compact = false }) { return <label className={`design-picker ${compact ? 'compact' : ''}`}><span>{compact ? 'Diseño' : 'Explorar diseño'}</span><select id={compact ? 'dashboard-design' : 'page-design'} name="design" value={value} onChange={(event) => onChange(event.target.value)} aria-label="Selector de diseño">{designs.map((design) => <option key={design.id} value={design.id}>{design.label}</option>)}</select></label> }
+
+function ConfigurationNotice({ design, onDesign }) { return <main className={`page design-${design}`}><DesignPicker value={design} onChange={onDesign} /><section className="card configuration"><span className="eyebrow">Falta configuración</span><h1>Conecta Supabase</h1><p>Copia <code>.env.example</code> como <code>.env.local</code> y añade la URL y la clave publicable de tu proyecto.</p><p className="hint">Encuéntralas en Supabase Dashboard → Project Settings → API. No uses una clave <code>service_role</code> en esta app.</p></section></main> }
