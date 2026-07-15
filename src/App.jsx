@@ -167,6 +167,7 @@ function DateRangePicker({ start, end, maxDate, onChange }) {
   const [visibleMonth, setVisibleMonth] = useState(() => { const month = new Date(`${end.slice(0, 7)}-01T12:00:00Z`); month.setUTCMonth(month.getUTCMonth() - 1); return month })
   const [anchor, setAnchor] = useState(null)
   const [hovered, setHovered] = useState(null)
+  const [open, setOpen] = useState(false)
   const max = new Date(`${maxDate}T12:00:00Z`)
   const moveMonth = (offset) => setVisibleMonth((current) => { const next = new Date(current); next.setUTCMonth(next.getUTCMonth() + offset); return next })
   const previewStart = anchor || start
@@ -179,10 +180,10 @@ function DateRangePicker({ start, end, maxDate, onChange }) {
     if (!anchor) { setAnchor(date); setHovered(date); return }
     const days = Math.round(Math.abs(new Date(`${date}T12:00:00Z`) - new Date(`${anchor}T12:00:00Z`)) / 86400000) + 1
     if (date < anchor || days > 31) { setAnchor(date); setHovered(date); return }
-    onChange(anchor, date); setAnchor(null); setHovered(null)
+    onChange(anchor, date); setAnchor(null); setHovered(null); setOpen(false)
   }
   const rangeDays = Math.round((new Date(`${upper}T12:00:00Z`) - new Date(`${lower}T12:00:00Z`)) / 86400000) + 1
-  return <div className="range-picker"><div className="range-picker-top"><div><label>Rango diario del historial</label><strong>{format(lower)} — {format(upper)}</strong></div><span>{anchor ? 'Elige la fecha final' : `${rangeDays} día${rangeDays === 1 ? '' : 's'} seleccionado${rangeDays === 1 ? '' : 's'}`}</span></div><div className="calendar-toolbar"><button type="button" aria-label="Mes anterior" onClick={() => moveMonth(-1)}>←</button><span>Selecciona inicio y final</span><button type="button" aria-label="Mes siguiente" disabled={visibleMonth >= new Date(Date.UTC(max.getUTCFullYear(), max.getUTCMonth(), 1))} onClick={() => moveMonth(1)}>→</button></div><div className="calendar-months"><CalendarMonth month={visibleMonth} maxDate={maxDate} start={lower} end={upper} previewing={Boolean(anchor)} hovered={hovered} onHover={setHovered} onChoose={chooseDay} /><CalendarMonth month={new Date(Date.UTC(visibleMonth.getUTCFullYear(), visibleMonth.getUTCMonth() + 1, 1))} maxDate={maxDate} start={lower} end={upper} previewing={Boolean(anchor)} hovered={hovered} onHover={setHovered} onChoose={chooseDay} /></div><p>Máximo 31 días · al pasar el cursor se previsualiza el recorrido antes de confirmar.</p></div>
+  return <div className={`range-picker ${open ? 'open' : ''}`}><button className="range-preview" type="button" aria-expanded={open} onClick={() => { setOpen((value) => !value); setAnchor(null); setHovered(null) }}><span><small>Rango diario del historial</small><strong>{format(start)} — {format(end)}</strong></span><span className="range-preview-meta">{rangeDays} día{rangeDays === 1 ? '' : 's'}<b>{open ? '↑' : '↓'}</b></span></button>{open && <div className="range-picker-popover"><div className="range-picker-top"><div><label>Selecciona el rango</label><strong>{format(lower)} — {format(upper)}</strong></div><span>{anchor ? 'Elige la fecha final' : 'Elige la fecha inicial'}</span></div><div className="calendar-toolbar"><button type="button" aria-label="Mes anterior" onClick={() => moveMonth(-1)}>←</button><span>Selecciona inicio y final</span><button type="button" aria-label="Mes siguiente" disabled={visibleMonth >= new Date(Date.UTC(max.getUTCFullYear(), max.getUTCMonth(), 1))} onClick={() => moveMonth(1)}>→</button></div><div className="calendar-months"><CalendarMonth month={visibleMonth} maxDate={maxDate} start={lower} end={upper} previewing={Boolean(anchor)} hovered={hovered} onHover={setHovered} onChoose={chooseDay} /><CalendarMonth month={new Date(Date.UTC(visibleMonth.getUTCFullYear(), visibleMonth.getUTCMonth() + 1, 1))} maxDate={maxDate} start={lower} end={upper} previewing={Boolean(anchor)} hovered={hovered} onHover={setHovered} onChoose={chooseDay} /></div><p>Máximo 31 días · al pasar el cursor se previsualiza el recorrido antes de confirmar.</p></div>}</div>
 }
 
 function CalendarMonth({ month, maxDate, start, end, previewing, hovered, onHover, onChoose }) {
